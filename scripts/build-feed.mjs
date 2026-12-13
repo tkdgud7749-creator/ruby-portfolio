@@ -228,6 +228,35 @@ async function fetchInstagram(ch) {
 
 // ---------- X (공개 임베드 데이터, 무료) ----------
 const xToken = (id) => ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
+// 다른 계정 인스타 영상(프롬프트 메뉴용): 공개 임베드 페이지에서 썸네일·캡션·작성자를 읽는다.
+// 날짜는 임베드에 없어서 게시물 코드에 들어 있는 시각을 풀어 쓴다.
+const IG_A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function igDate(code) {
+  let n = 0n;
+  for (const c of code) { const v = IG_A.indexOf(c); if (v < 0) return null; n = n * 64n + BigInt(v); }
+  const ms = Number(n >> 23n) + 1314220021721;
+  return ms > 1.3e12 && ms < Date.now() + 864e5 ? new Date(ms).toISOString() : null;
+}
+const unEnt = (t) => t.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&#x([\da-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+async function fetchIgEmbed(code, link) {
+  const r = await fetch(`https://www.instagram.com/p/${code}/embed/captioned/`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!r.ok) throw new Error(`임베드 ${r.status}`);
+  const html = await r.text();
+  const img = (html.match(/class="EmbeddedMediaImage"[^>]*\ssrc="([^"]+)"/) || [])[1];
+  const author = (html.match(/class="UsernameText">([^<]+)</) || [])[1] || null;
+  const capHtml = (html.match(/class="Caption">([\s\S]*?)<div class="CaptionComments"/) || [])[1] || '';
+  const caption = unEnt(capHtml.replace(/<a class="CaptionUsername"[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).trim();
+  const dim = html.match(/dimensions\\?":\{\\?"height\\?":(\d+),\\?"width\\?":(\d+)/);
+  const views = (html.match(/video_view_count\\?":(\d+)/) || [])[1];
+  if (!img && !caption) throw new Error('임베드에 내용 없음');
+  return {
+    id: `ig-link-${code}`, platform: 'instagram', url: link, code, author,
+    caption, title: cleanTitle(caption), thumbSrc: img ? unEnt(img) : null, video: null,
+    views: views ? +views : null, aspect: dim ? Math.round((+dim[2] / +dim[1]) * 1000) / 1000 : null, date: igDate(code),
+  };
+}
+
 async function fetchTweet(id, link) {
   const d = await getJSON(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=ko&token=${xToken(id)}`);
   const md = (d.mediaDetails || []).find((m) => m.type === 'video' || m.type === 'animated_gif') || (d.mediaDetails || [])[0];
@@ -382,7 +411,13 @@ await pool(sheet, 4, async (row) => {
     if (tid) {
       try { base = await fetchTweet(tid, row.link); }
       catch (e) { log('X 글 실패', tid, e.message); base = prevItems.find((p) => p.id === `pr-x-${tid}`) || { id: `x-${tid}`, platform: 'x', url: row.link, title: '', date: null }; }
-    } else if (code) base = byCode.get(code) || prevItems.find((p) => p.id === `pr-ig-${code}`) || { id: `ig-link-${code}`, platform: 'instagram', url: row.link, title: '', date: null, code };
+    } else if (code) {
+      base = byCode.get(code);
+      if (!base) {
+        try { base = await fetchIgEmbed(code, row.link); }
+        catch (e) { log('인스타 임베드 실패', code, e.message); base = prevItems.find((p) => p.id === `pr-ig-${code}`) || { id: `ig-link-${code}`, platform: 'instagram', url: row.link, title: '', date: null, code }; }
+      }
+    }
     else return;
     const id = 'pr-' + (tid ? `x-${tid}` : `ig-${code}`);
     items.set(id, { ...base, id: id, channel: pch.key, sheet: row, prompt: true });
@@ -438,7 +473,7 @@ for (const it of items.values()) {
   item.ad = Boolean(s.ad) || item._ad;
   // 브랜드: 시트 > 캡션 첫 @멘션 > 캡션에 나온 제작 플랫폼 이름 ("[광고] Dreamina에서..."처럼 멘션 없는 광고)
   if (item.ad) item.brand = s.brand || (item._mention ? '@' + item._mention : null) || item.tools[0] || null;
-  if (it.prompt || ch?.mode === 'prompts') { item.ad = false; item.brand = null; item.prompt = s.prompt || ''; }
+  if (it.prompt || ch?.mode === 'prompts') { item.ad = false; item.brand = null; item.prompt = s.prompt || ''; item.author = it.author || undefined; }
   if (s.hide) item.hidden = true;
   out.push(item);
 }

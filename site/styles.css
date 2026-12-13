@@ -353,3 +353,5 @@ body[data-mode="prompts"] .tabs, body[data-mode="prompts"] #followers, body[data
 .pbox[hidden] { display: none; }
 .pbox pre { margin: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
 .pcopy { justify-self: end; }
+.pauthor { justify-self: start; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pauthor:hover { color: var(--text); }

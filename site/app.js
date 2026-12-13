@@ -361,6 +361,7 @@
     $('#grid').classList.add('prompts');
     if (!arr.length) { $('#grid').innerHTML = `<p class="empty">${t('noPrompts')}</p>`; return; }
     $('#grid').innerHTML = arr.map((it, i) => `<div class="pcard">${cardHtml(it, i, { wide: true })}
+      ${it.author ? `<a class="pauthor" href="${esc(it.url)}" target="_blank" rel="noopener">@${esc(it.author)}</a>` : ''}
       ${it.prompt ? `<button class="ptog" type="button" data-p="${i}" aria-expanded="false">${esc(t('promptShow'))}</button>
       <div class="pbox" hidden><pre>${esc(it.prompt)}</pre><button class="btn sm pcopy" type="button" data-p="${i}">${esc(t('copy'))}</button></div>` : ''}</div>`).join('');
     watchCenter();
