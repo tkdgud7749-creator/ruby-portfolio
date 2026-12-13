@@ -275,11 +275,12 @@ async function readSheet() {
   const [head, ...rows] = parseCSV(text.replace(/^﻿/, ''));
   const col = (...names) => head.findIndex((h) => names.some((n) => norm(h) === norm(n)));
   const ix = { link: col('링크', 'link', 'url'), channel: col('채널', '계정', 'channel'), series: col('시리즈', 'series'), ad: col('광고', 'ad'), brand: col('브랜드', 'brand'),
-    title: col('제목', 'title'), views: col('조회수', 'views'), hide: col('숨김', 'hide') };
+    title: col('제목', 'title'), views: col('조회수', 'views'), hide: col('숨김', 'hide'), prompt: col('프롬프트', 'prompt') };
   const get = (r, k) => (ix[k] >= 0 ? String(r[ix[k]] ?? '').trim() : '');
   return rows.map((r) => ({
     link: get(r, 'link'), channel: get(r, 'channel'), series: get(r, 'series'), ad: truthy(get(r, 'ad')), brand: get(r, 'brand'),
     title: get(r, 'title'), views: get(r, 'views') ? Number(get(r, 'views').replace(/[^\d]/g, '')) : null, hide: truthy(get(r, 'hide')),
+    prompt: get(r, 'prompt'),
   })).filter((r) => r.link);
 }
 
@@ -359,14 +360,14 @@ for (const ch of channels) {
     followers.push({ key: 'x', label: 'X', url: `https://x.com/${ch.x.handle}`, count });
   }
 
-  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark" });
+  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark", mode: ch.mode || undefined });
 }
 
 let sheet = null;
 try { sheet = await readSheet(); log(`시트 ${sheet.length}줄`); } catch (e) { log('시트 실패', e.message); }
 if (!sheet || !process.env[cfg.sheetCsvEnv]) {
   // 시트를 못 읽으면 지난번에 시트로 들어온 영상(X·링크)을 그대로 유지한다
-  for (const p of prevItems) if (p.platform === 'x' || p.id.startsWith('ig-link-')) items.set(p.id, { ...p, sheet: p._sheet });
+  for (const p of prevItems) if (p.platform === 'x' || p.id.startsWith('ig-link-') || p.id.startsWith('pr-')) items.set(p.id, { ...p, sheet: p._sheet });
   sheet = [];
 }
 const byCode = new Map([...items.values()].filter((i) => i.code).map((i) => [i.code, i]));
@@ -374,6 +375,19 @@ await pool(sheet, 4, async (row) => {
   let it = null;
   const tid = xId(row.link);
   const code = igCode(row.link);
+  // 채널 칸이 "프롬프트"인 줄: 원래 채널의 영상은 그대로 두고, 프롬프트 메뉴에 따로 한 장을 만든다
+  const pch = findChannel(row.channel);
+  if (pch?.mode === 'prompts') {
+    let base = null;
+    if (tid) {
+      try { base = await fetchTweet(tid, row.link); }
+      catch (e) { log('X 글 실패', tid, e.message); base = prevItems.find((p) => p.id === `pr-x-${tid}`) || { id: `x-${tid}`, platform: 'x', url: row.link, title: '', date: null }; }
+    } else if (code) base = byCode.get(code) || prevItems.find((p) => p.id === `pr-ig-${code}`) || { id: `ig-link-${code}`, platform: 'instagram', url: row.link, title: '', date: null, code };
+    else return;
+    const id = 'pr-' + (tid ? `x-${tid}` : `ig-${code}`);
+    items.set(id, { ...base, id: id, channel: pch.key, sheet: row, prompt: true });
+    return;
+  }
   if (tid) {
     try { it = await fetchTweet(tid, row.link); }
     catch (e) { log('X 글 실패', tid, e.message); it = prevItems.find((p) => p.id === `x-${tid}`) || { id: `x-${tid}`, platform: 'x', url: row.link, title: '', date: null }; }
@@ -424,6 +438,7 @@ for (const it of items.values()) {
   item.ad = Boolean(s.ad) || item._ad;
   // 브랜드: 시트 > 캡션 첫 @멘션 > 캡션에 나온 제작 플랫폼 이름 ("[광고] Dreamina에서..."처럼 멘션 없는 광고)
   if (item.ad) item.brand = s.brand || (item._mention ? '@' + item._mention : null) || item.tools[0] || null;
+  if (it.prompt || ch?.mode === 'prompts') { item.ad = false; item.brand = null; item.prompt = s.prompt || ''; }
   if (s.hide) item.hidden = true;
   out.push(item);
 }

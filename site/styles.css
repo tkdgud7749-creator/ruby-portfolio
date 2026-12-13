@@ -339,3 +339,17 @@ body[data-theme="warm"] .cast-row img { border-radius: 28px; }
 body[data-theme="warm"] .cast-row img { border-radius: 28px; }
 @media print { .cast { display: none; } }
 .cast { grid-template-columns: minmax(0, 1fr); } .cast-row { min-width: 0; }
+
+/* 프롬프트 메뉴: 탭·팔로워·미디어킷 없이 영상 + 프롬프트 보기/복사 */
+body[data-mode="prompts"] .tabs, body[data-mode="prompts"] #followers, body[data-mode="prompts"] #kitBtn { display: none; }
+.grid.prompts { grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 560px) { .grid.prompts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 920px) { .grid.prompts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.grid.prompts .card { aspect-ratio: 16 / 9; }
+.pcard { display: grid; gap: 8px; min-width: 0; }
+.ptog { justify-self: start; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ptog:hover, .ptog[aria-expanded="true"] { border-color: var(--text); }
+.pbox { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.pbox[hidden] { display: none; }
+.pbox pre { margin: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+.pcopy { justify-self: end; }

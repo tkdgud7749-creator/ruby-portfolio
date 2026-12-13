@@ -29,6 +29,7 @@
       steps: ['문의·브리프', '기획안 제안', '제작', '수정·컨펌', '발행·리포트'], faq: '자주 묻는 질문',
       ctaH: '함께 만들어 볼까요?', ctaP: '브랜드·제품 소개와 원하시는 일정만 보내 주세요.', pdf: 'PDF로 저장', src: '수치는 인스타그램 공식 API 기준',
       mainCast: '주요 인물', cast: '등장인물', shortCast: '단편 등장인물',
+      promptShow: '프롬프트 보기', promptHide: '프롬프트 접기', copy: '복사', promptCopied: '프롬프트를 복사했어요', noPrompts: '아직 등록된 프롬프트가 없어요.',
       langBtn: 'EN', langLabel: 'Switch to English',
     },
     en: {
@@ -53,6 +54,7 @@
       steps: ['Inquiry & brief', 'Proposal', 'Production', 'Revisions', 'Publish & report'], faq: 'FAQ',
       ctaH: "Let's make something together.", ctaP: 'Send us your brand, product and timeline.', pdf: 'Save as PDF', src: 'Figures from the official Instagram API',
       mainCast: 'Main cast', cast: 'Cast', shortCast: 'Other characters',
+      promptShow: 'Show prompt', promptHide: 'Hide prompt', copy: 'Copy', promptCopied: 'Prompt copied', noPrompts: 'No prompts yet.',
       langBtn: '한국어', langLabel: '한국어로 보기',
     },
   };
@@ -160,6 +162,7 @@
 
   function renderChannel() {
     document.body.dataset.theme = ch.theme || 'dark';
+    document.body.dataset.mode = ch.mode || '';
     const tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.content = ch.theme === 'warm' ? '#fff6ee' : '#0b0b0d';
     const sw = $('#channels');
@@ -249,6 +252,13 @@
       return;
     }
 
+    // 프롬프트 메뉴: 탭 없이 영상 + 프롬프트 보기·복사만
+    if (ch.mode === 'prompts') {
+      $('#hero').hidden = true; $('#kit').hidden = true; $('#grid').hidden = false;
+      $('#sorts').hidden = true; $('#chips').hidden = true; renderCast([]);
+      return renderPrompts(items.slice().sort(byNew));
+    }
+
     const name = rest.join('/');
     const which = ['series', 'ads', 'kit'].includes(tab) ? tab : 'works';
     document.querySelectorAll('.tabs a').forEach((a) => {
@@ -306,7 +316,7 @@
   // 가로 영상은 잘라내지 않고 가운데에 통째로 보여 주고, 같은 이미지를 흐리게 깔아 빈 곳을 채운다
   const isWide = (it) => (it.aspect || 0) > 0.8;
   const mostlyWide = (items) => items.length > 0 && items.filter(isWide).length > items.length / 2;
-  const setWide = (on) => $('#grid').classList.toggle('wide', on);
+  const setWide = (on) => { $('#grid').classList.toggle('wide', on); $('#grid').classList.remove('prompts'); };
   const thumb = (it, label, wideGrid) => {
     if (!it.thumb) return `<span class="ph" style="--h:${hue(it.series || it.title)}">${esc(label ?? it.series ?? '')}</span>`;
     const src = esc(it.thumb);
@@ -344,6 +354,18 @@
     watchCenter();
   }
 
+  function renderPrompts(arr) {
+    stopPreview();
+    list = arr;
+    setWide(false);
+    $('#grid').classList.add('prompts');
+    if (!arr.length) { $('#grid').innerHTML = `<p class="empty">${t('noPrompts')}</p>`; return; }
+    $('#grid').innerHTML = arr.map((it, i) => `<div class="pcard">${cardHtml(it, i, { wide: true })}
+      ${it.prompt ? `<button class="ptog" type="button" data-p="${i}" aria-expanded="false">${esc(t('promptShow'))}</button>
+      <div class="pbox" hidden><pre>${esc(it.prompt)}</pre><button class="btn sm pcopy" type="button" data-p="${i}">${esc(t('copy'))}</button></div>` : ''}</div>`).join('');
+    watchCenter();
+  }
+
   function renderCovers(all) {
     stopPreview();
     list = [];
@@ -359,7 +381,22 @@
     }).join('');
   }
 
-  $('#grid').addEventListener('click', (e) => {
+  $('#grid').addEventListener('click', async (e) => {
+    const tog = e.target.closest('.ptog');
+    if (tog) {
+      const box = tog.nextElementSibling;
+      box.hidden = !box.hidden;
+      tog.setAttribute('aria-expanded', String(!box.hidden));
+      tog.textContent = t(box.hidden ? 'promptShow' : 'promptHide');
+      return;
+    }
+    const cp = e.target.closest('.pcopy');
+    if (cp) {
+      const txt = list[+cp.dataset.p]?.prompt || '';
+      try { await navigator.clipboard.writeText(txt); }
+      catch { const r = document.createRange(); r.selectNodeContents(cp.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); }
+      return toast(t('promptCopied'));
+    }
     const c = e.target.closest('button.card');
     if (c) openPlayer(+c.dataset.i);
   });

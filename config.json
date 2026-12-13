@@ -124,6 +124,12 @@
         "model": "Seedance 2.5"
       },
       "theme": "warm"
+    },
+    {
+      "key": "prompts",
+      "name": "프롬프트",
+      "mode": "prompts",
+      "theme": "dark"
     }
   ],
   "adHashtags": [
