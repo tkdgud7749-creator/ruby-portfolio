@@ -440,6 +440,23 @@ await pool(sheet, 4, async (row) => {
   it.sheet = row;
 });
 
+// 다른 계정 영상(프롬프트 메뉴): 임베드 조회수는 인스타 단독이라, 공개 정보(business_discovery)로
+// 인스타 앱에 보이는 숫자(페이스북 공유 재생 포함)로 바꾼다. 우리 계정 영상과 같은 기준.
+{
+  const others = [...items.values()].filter((i) => i.prompt && i.author && i.code);
+  const token = process.env[(channels.find((c) => c.instagram?.tokenEnv) || {}).instagram?.tokenEnv];
+  const via = channels.map((c) => c.instagram?.igUserId).find(Boolean);
+  if (others.length && token && via) {
+    for (const author of new Set(others.map((i) => i.author))) {
+      try {
+        const res = await fetchByDiscovery({ key: 'prompts', instagram: { handle: author } }, encodeURIComponent(token), via);
+        const views = new Map(res.items.map((m) => [m.code, m.views]));
+        for (const i of others) if (i.author === author && views.get(i.code) != null) i.views = views.get(i.code);
+      } catch (e) { log(`프롬프트: @${author} 공개 조회수 실패 → 임베드 조회수 사용`, e.message); }
+    }
+  }
+}
+
 const out = [];
 for (const it of items.values()) {
   const s = it.sheet || {};
