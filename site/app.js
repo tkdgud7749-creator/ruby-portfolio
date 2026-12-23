@@ -325,7 +325,7 @@
     return `<img src="${src}" alt="" loading="lazy" decoding="async">`;
   };
   // NEW(7일 이내 업로드) + 캡션에서 찾은 제작 툴
-  const badges = (it) => [isNew(it) ? '<span class="bdg new">NEW</span>' : '', ...(it.tools || []).slice(0, 2).map((x) => `<span class="bdg">${esc(x)}</span>`)].join('');
+  const badges = (it) => [isNew(it) ? '<span class="bdg new">NEW</span>' : '', ...(it.ad ? [] : it.tools || []).slice(0, 2).map((x) => `<span class="bdg">${esc(x)}</span>`)].join('');
 
   function cardHtml(it, i, { ranked, wide, epFull } = {}) {
     const e = it.series ? (epFull ? [it.series, epLabel(it)].filter(Boolean).join(' ') : epLabel(it)) : '';
@@ -479,7 +479,7 @@
     const topWorks = items.filter((i) => !i.ad).sort(byViews).slice(0, 6);
     const ads = items.filter((i) => i.ad).sort(byViews);
     const brands = tally(ads.map((i) => i.brand));
-    const tools = tally(items.flatMap((i) => i.tools || []));
+    const tools = tally(items.flatMap((i) => (i.ad ? [] : i.tools || []))); // 광고 캡션은 비교 문구의 경쟁사 이름이 섞여 뺀다
     list = [...topWorks, ...ads];
     const card = (it, i) => `<button class="card" data-i="${i}" aria-label="${esc(it.title || t('untitled'))} ${esc(t('play'))}">${thumb(it, undefined, false)}
       ${it.ad && it.brand ? `<span class="tag brand">${esc(it.brand)}</span>` : ''}
