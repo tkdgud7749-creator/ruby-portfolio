@@ -257,8 +257,29 @@ async function fetchIgEmbed(code, link) {
   };
 }
 
+// X 임베드 데이터가 막혔을 때(403)만 쓰는 예비 경로. 글 번호만 보낸다. 결과를 임베드 데이터와 같은 모양으로 바꾼다
+async function fetchTweetFx(id) {
+  const t = (await getJSON(`https://api.fxtwitter.com/status/${id}`)).tweet;
+  if (!t) throw new Error('fxtwitter: 글 없음');
+  return {
+    text: t.text,
+    created_at: t.created_timestamp ? new Date(t.created_timestamp * 1000).toISOString() : null,
+    user: { screen_name: t.author?.screen_name },
+    mediaDetails: (t.media?.all || []).map((m) => ({
+      type: m.type === 'gif' ? 'animated_gif' : m.type,
+      media_url_https: m.thumbnail_url || (m.type === 'photo' ? m.url : null),
+      original_info: { width: m.width, height: m.height },
+      video_info: { variants: m.variants || [] },
+    })),
+  };
+}
 async function fetchTweet(id, link) {
-  const d = await getJSON(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=ko&token=${xToken(id)}`);
+  let d;
+  try { d = await getJSON(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=ko&token=${xToken(id)}`); }
+  catch (e) {
+    try { d = await fetchTweetFx(id); }
+    catch (e2) { throw new Error(`${e.message} / 예비 ${e2.message}`); }
+  }
   const md = (d.mediaDetails || []).find((m) => m.type === 'video' || m.type === 'animated_gif') || (d.mediaDetails || [])[0];
   const mp4 = (md?.video_info?.variants || []).filter((v) => v.content_type === 'video/mp4').sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
   const pick = mp4.find((v) => (v.bitrate || 0) <= 2_500_000) || mp4[mp4.length - 1];
