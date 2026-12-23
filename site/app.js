@@ -499,7 +499,7 @@
         ${fit.length ? `<p class="fit-label">${t('fitLabel')}</p><ul class="fit">${fit.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
       </div>
 
-      ${brands.length || tools.length || kit.model ? `<div class="strips">${strip(t('withBrands'), brands)}${strip(t('toolsUsed'), tools)}${strip(t('model'), kit.model ? [kit.model] : [])}</div>` : ''}
+      ${brands.length || tools.length || kit.model ? `<div class="strips">${strip(t('withBrands'), brands)}${strip(t('toolsUsed'), tools)}${strip(t('model'), [].concat(kit.model || []))}</div>` : ''}
 
       <h3 class="sec">${t('numbers')}</h3>
       <div class="kpis">

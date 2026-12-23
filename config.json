@@ -71,7 +71,7 @@
         ],
         "services": [],
         "faq": [],
-        "model": "Seedance 2.5"
+        "model": ["Seedance 2.5", "Seedance 2.6", "Kling 4.5", "PixVerse V7", "HappyWan"]
       },
       "theme": "dark",
       "seriesHashtags": {
