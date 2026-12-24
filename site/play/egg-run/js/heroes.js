@@ -60,7 +60,13 @@ const Heroes = {
     return { scene: g.scene, clips };
   },
 
-  create(id, size = 1, skin) { const h = new Hero(this.cache[id], size, id === 'gun', Skins.uniforms(id)); if (skin) h.wear(Skins.get(id, skin)); return h; }
+  // a costume that is not there yet (or fails to load) never keeps anyone from playing: the fighter's own look is used
+  create(id, size = 1, skin) {
+    const suit = this.cache[skin] && Skins.costume(skin), h = new Hero(this.cache[suit ? suit.id : id], size, id === 'gun' && !suit, Skins.uniforms(id, suit));
+    h.suit = suit ? suit.id : ''; if (skin && !suit) h.wear(Skins.get(id, skin)); return h;
+  },
+  // everything needed to show this fighter in this look
+  ready(id, skin) { return Promise.all([this.load(id), Skins.costume(skin) ? this.load(skin).catch(e => console.warn('costume', e)) : 0]); }
 };
 
 class Hero {
@@ -87,7 +93,7 @@ class Hero {
           Object.assign(sh.uniforms, skin);
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + Skins.VERT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + Skins.VERT[1]);
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + Skins.HEAD)
-            .replace('#include <emissivemap_fragment>', 'vec3 glow0 = totalEmissiveRadiance;\n#include <emissivemap_fragment>\nif (sOn > 0.5) totalEmissiveRadiance = glow0 * diffuseColor.rgb;')
+            .replace('#include <emissivemap_fragment>', 'vec3 glow0 = totalEmissiveRadiance;\n#include <emissivemap_fragment>\nif (sOn > 0.5) totalEmissiveRadiance = glow0 * diffuseColor.rgb;\n' + Skins.GLOW)
             .replace('#include <map_fragment>', `#include <map_fragment>
           vec3 own = diffuseColor.rgb;
           { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));

@@ -53,14 +53,22 @@ const UI = {
   showCoins() { this.el.menu.classList.toggle('shop', this.shop); this.el.coins.textContent = Wallet.coins.toLocaleString('ko-KR'); this.el.skinbtn.classList.toggle('sel', this.shop); },
 
   // put the chosen skin on the hero standing in the menu
-  _dress() { const id = CHARACTERS[Game.selectedChar].id; if (Game.state === 'menu' && Player.hero && Player.char.id === id) Player.hero.wear(Skins.get(id, this.tryOn || Wallet.worn(id))); },
+  _dress() {
+    const c = CHARACTERS[Game.selectedChar]; if (Game.state !== 'menu' || !Player.hero || Player.char.id !== c.id) return;
+    const s = Skins.get(c.id, this.tryOn || Wallet.worn(c.id)), suit = s.suit ? s.id : '';
+    if (suit === Player.hero.suit) return Player.hero.wear(s);
+    if (!suit || Heroes.cache[suit]) { Player.init(Game.scene, Player.char, s.id); Player.hero.base('idle', 0); return; }
+    Heroes.load(suit).then(() => { if (Game.state === 'menu') { this._buildKit(Game.selectedChar); this._dress(); } }, () => { if (this.tryOn === suit) this.tryOn = null; if (Game.state === 'menu') this._buildKit(Game.selectedChar); });
+    this._buildKit(Game.selectedChar);
+  },
 
   _buildShop(c) {
     const worn = Wallet.worn(c.id), on = this.tryOn || worn, pick = Skins.get(c.id, on), have = Wallet.coins, own = Wallet.owns(c.id, on), lack = pick.price - have;
-    this.el.kit.innerHTML = `<div class="kh"><b>${c.name}</b><em>스킨</em><button type="button" class="back">능력 보기</button></div>
+    this.el.kit.innerHTML = `<div class="kh"><b>${c.name}</b><em>옷장</em><button type="button" class="back">능력 보기</button></div>
       <div class="skins">${Skins.of(c.id).map(s => `<button type="button" class="skin${s.id === on ? ' sel' : ''}" data-s="${s.id}"><span class="dots">${s.dots.map(d => `<i style="background:${d}"></i>`).join('')}</span><b>${s.name}</b><small>${s.id === worn ? '입는 중' : Wallet.owns(c.id, s.id) ? '있음' : '◉ ' + s.price.toLocaleString('ko-KR')}</small></button>`).join('')}</div>
+      <div class="kt">코스튬 <b>한 번 사면 8명 모두</b></div><div class="skins suits">${COSTUMES.map(s => `<button type="button" class="skin${s.id === on ? ' sel' : ''}" data-s="${s.id}"><img src="assets/ui/${s.id}.png" alt=""><span><b>${s.name}</b><small>${Heroes.wait[s.id] && !Heroes.cache[s.id] ? '불러오는 중' : s.id === worn ? '입는 중' : Wallet.owns(c.id, s.id) ? '있음' : '◉ ' + s.price.toLocaleString('ko-KR')}</small></span></button>`).join('')}</div>
       <button type="button" class="buy${own ? ' done' : lack > 0 ? ' lack' : ''}">${own ? '입었어요' : lack > 0 ? `코인 ${lack.toLocaleString('ko-KR')}개 더 필요해요` : `◉ ${pick.price.toLocaleString('ko-KR')}에 사서 입기`}</button>
-      <p class="note">1초 버틸 때마다 코인 1개. 코인과 스킨은 지금 쓰는 브라우저에만 저장돼요. ${/iPhone|iPad/.test(navigator.userAgent) && !TouchCtl.isApp() ? '아이폰은 7일 동안 안 열면 지워질 수 있어요.' : '방문 기록을 지우면 사라져요.'}</p>`;
+      <p class="note">1초 버틸 때마다 코인 1개. 코인과 옷은 지금 쓰는 브라우저에만 저장돼요. ${/iPhone|iPad/.test(navigator.userAgent) && !TouchCtl.isApp() ? '아이폰은 7일 동안 안 열면 지워질 수 있어요.' : '방문 기록을 지우면 사라져요.'}</p>`;
     this.el.kit.querySelector('.back').onclick = () => this.el.skinbtn.onclick();
     this.el.kit.querySelectorAll('.skin').forEach(b => b.onclick = () => {
       SFX.resume(); SFX.tone(760, 0.05, 'square', 0.1); const s = b.dataset.s;

@@ -417,8 +417,8 @@ const Game = {
   // menu: show the picked hero as soon as the model is there
   pickChar(i) {
     const c = CHARACTERS[i]; this.wantChar = i;
-    UI.markChar(i, !Heroes.cache[c.id]);
-    return Heroes.load(c.id).then(() => {
+    UI.markChar(i, !Heroes.cache[c.id] || !Heroes.cache[Wallet.worn(c.id)] && !!Skins.costume(Wallet.worn(c.id)));
+    return Heroes.ready(c.id, Wallet.worn(c.id)).then(() => {
       if (this.wantChar !== i || this.state !== 'menu') return;
       this.selectedChar = i; UI.markChar(i, false); U.store('char', c.id);
       Player.init(this.scene, c); Player.hero.base('idle', 0);
@@ -430,8 +430,13 @@ const Game = {
     this.menuT = (this.menuT || 0) + dt;
     const p = Player.pos, a = Math.sin(this.menuT * 0.35) * 0.35, r = 7.4, wide = this.camera.aspect > 1.2;
     this.camera.position.set(p.x + Math.sin(a) * r, p.y + 2.3, p.z + Math.cos(a) * r);
-    const s = wide ? -2.1 : 0;
-    this.camera.lookAt(p.x + Math.cos(a) * s, p.y + (wide ? 1.75 : -0.35), p.z - Math.sin(a) * s);
+    let s = wide ? -2.1 : 0, y = wide ? 1.75 : -0.35;
+    if (wide && UI.shop) {      // a low, narrow screen: the open wardrobe would cover the hero, so stand beside it, under the first row of faces if need be
+      const u = innerHeight / 2 / Math.tan(this.camera.fov * Math.PI / 360) / r, L = UI.el.kit.getBoundingClientRect().left, face = UI.el.chars.querySelector('.char:last-child') || UI.el.chars;
+      if (L > 0 && innerWidth / 2 + 3.1 * u > L) { const x = L - 1.15 * u; s = (innerWidth / 2 - x) / u; if (x - u < face.getBoundingClientRect().right) y = 3.55; }
+    }
+    const k = this._look = this._look || { s, y }, e = Math.min(1, dt * 9); k.s += (s - k.s) * e; k.y += (y - k.y) * e; s = k.s; y = k.y;
+    this.camera.lookAt(p.x + Math.cos(a) * s, p.y + y, p.z - Math.sin(a) * s);
   },
 
   // ---------------------------------------------------------
@@ -553,7 +558,7 @@ window.addEventListener('load', async () => {
     Game.selectedChar = Math.max(0, CHARACTERS.findIndex(c => c.id === U.store('char')));
     Game.camFixed = U.store('view') !== 'free'; Game.resetView();
     if (DIFFS[U.store('diff')]) Game.diffId = U.store('diff');
-    await Heroes.load(CHARACTERS[Game.selectedChar].id);
+    { const id = CHARACTERS[Game.selectedChar].id; await Heroes.ready(id, Wallet.worn(id)); }
     Game.boot();
   } catch (err) {
     console.error(err);

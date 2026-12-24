@@ -77,7 +77,8 @@ const Player = {
     };
   },
 
-  init(scene, character) {
+  init(scene, character, look) {      // look: a skin or costume that is only being tried on
+    this.look = look;
     this.char = character || CHARACTERS[0];
     this.stats = Object.assign(this.baseStats(), this.char.mods || {});
 
@@ -116,7 +117,7 @@ const Player = {
   },
 
   _buildMesh() {
-    this.hero = Heroes.create(this.char.id, this.char.size, Wallet.worn(this.char.id));
+    this.hero = Heroes.create(this.char.id, this.char.size, this.look || Wallet.worn(this.char.id));
     this.strikeT = 0; this.slowT = 0;
     return this.hero.group;
   },

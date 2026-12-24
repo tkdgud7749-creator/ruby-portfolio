@@ -26,13 +26,23 @@ const SKINS = [
     sailor:  { c: 0xe6a92e, l: 0xe6a92e, a: 0xffd25a, t: 0xffd25a, w: 0x202028 }, gakuran: { c: 0xe6a92e, l: 0x1b1b22, a: 0xf0b030, t: 0x1b1b22, w: 0x202028 } }
 ];
 
+// a costume replaces the whole figure. It is bought once, everybody can wear it, and the skills stay those of the fighter inside.
+// glow = [hue, strength, from which height]: the lights painted in this colour shine by themselves
+const COSTUMES = [
+  { id: 'ninja', name: '까마귀 닌자', price: 6e5, glow: [184, 1.6, 0, 0.55] },
+  { id: 'reaper', name: '두건 사신', price: 6e5, glow: [118, 1.6, 0.7, 0.28] },
+  { id: 'lantern', name: '등불 신사', price: 6e5, glow: [62, 0.9, 0.72, 0.42] },
+  { id: 'pumpkin', name: '호박 허수아비', price: 6e5, glow: [54, 1.1, 0, 0.55] }
+];
+
 const Skins = {
   of(hero) { return SKINS.map(s => ({ id: s.id, name: s.name, price: s.price, dots: s.dots, pal: s[OUTFIT[hero]] || null })); },
-  get(hero, id) { return this.of(hero).find(s => s.id === id) || this.of(hero)[0]; },
+  get(hero, id) { return this.costume(id) || this.of(hero).find(s => s.id === id) || this.of(hero)[0]; },
+  costume(id) { const c = COSTUMES.find(c => c.id === id); return c ? Object.assign({ suit: true, pal: null }, c) : null; },
 
-  uniforms(hero) {
+  uniforms(hero, suit) {
     const v = () => ({ value: new THREE.Vector3() });
-    return { sOn: { value: 0 }, sW: { value: 0 }, sHem: { value: HEM[OUTFIT[hero]] || 0.4 }, sRed: { value: hero === 'sea' ? 1 : 10 }, sBlack: { value: OUTFIT[hero] === 'gakuran' ? 1 : 0 }, sC: v(), sL: v(), sA: v(), sT: v(), sWh: v() };
+    return { sGlow: { value: new THREE.Vector4(...(suit ? suit.glow : [0, 0, 0, 1])) }, sOn: { value: 0 }, sW: { value: 0 }, sHem: { value: HEM[OUTFIT[hero]] || 0.4 }, sRed: { value: hero === 'sea' ? 1 : 10 }, sBlack: { value: OUTFIT[hero] === 'gakuran' ? 1 : 0 }, sC: v(), sL: v(), sA: v(), sT: v(), sWh: v() };
   },
   paint(u, pal) {
     u.sOn.value = pal ? 1 : 0; if (!pal) return;
@@ -41,7 +51,12 @@ const Skins = {
   },
 
   VERT: ['varying float vBY;', 'vBY = position.y;'],
-  HEAD: 'varying float vBY; uniform float sOn, sW, sHem, sBlack, sRed; uniform vec3 sC, sL, sA, sT, sWh;',
+  HEAD: 'varying float vBY; uniform float sOn, sW, sHem, sBlack, sRed; uniform vec4 sGlow; uniform vec3 sC, sL, sA, sT, sWh;',
+  GLOW: `if (sGlow.y > 0.0) {
+    vec3 s = pow(max(own, 0.0), vec3(1.0 / 2.2)); float mx = max(s.r, max(s.g, s.b)), mn = min(s.r, min(s.g, s.b)), d = max(mx - mn, 0.0001);
+    float h = 60.0 * (mx == s.r ? mod((s.g - s.b) / d, 6.0) : mx == s.g ? (s.b - s.r) / d + 2.0 : (s.r - s.g) / d + 4.0);
+    totalEmissiveRadiance += own * sGlow.y * smoothstep(sGlow.w - 0.1, sGlow.w + 0.1, d / max(mx, 0.001)) * smoothstep(0.6, 0.8, mx) * (1.0 - smoothstep(14.0, 26.0, abs(h - sGlow.x))) * smoothstep(sGlow.z - 0.01, sGlow.z + 0.01, vBY + 0.01);
+  }`,
   FRAG: `if (sOn > 0.5) {
     vec3 s = pow(max(own, 0.0), vec3(1.0 / 2.2)); float mx = max(s.r, max(s.g, s.b)), mn = min(s.r, min(s.g, s.b)), d = max(mx - mn, 0.0001), sat = d / max(mx, 0.001);
     float h = mx == s.r ? mod((s.g - s.b) / d, 6.0) : mx == s.g ? (s.b - s.r) / d + 2.0 : (s.r - s.g) / d + 4.0; h *= 60.0;

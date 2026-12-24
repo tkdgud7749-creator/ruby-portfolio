@@ -30,26 +30,43 @@ const Game = {
 
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.touch ? 1.5 : 1.75)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.fov = w < h ? 66 : 50; this.camera.updateProjectionMatrix(); },
 
-  async wear(id) { const n = this._want = id; await Heroes.load(id); if (n !== this._want) return; if (this.hero) this.scene.remove(this.hero.group); this.hero = Heroes.create(id, id === 'gun' || id === 'kaito' ? 1.07 : 1); this.scene.add(this.hero.group); Save.d.hero = id; if (this.live) Save.keep(); this.menuPick(); },
+  // the chosen fighter, in the costume that is owned or being tried on
+  async wear(id, suit = Save.d.suit) {
+    const n = this._want = id + '/' + suit; this.menuPick(); await Heroes.ready(id, suit); if (n !== this._want) return; if (this.hero) this.scene.remove(this.hero.group);
+    this.hero = Heroes.create(id, id === 'gun' || id === 'kaito' ? 1.07 : 1, suit); this.scene.add(this.hero.group); const own = !suit || Save.d.suits.includes(suit); this.tryOn = !own && Heroes.cache[suit] ? suit : null; Save.d.hero = id; if (own) Save.d.suit = suit; this._want = ''; if (this.live) Save.keep(); this.menuPick();
+  },
+  // costume button: wear or take off what is owned; otherwise the first press tries it on and the second one buys it
+  suit(id) {
+    const d = Save.d, c = Skins.costume(id); SFX.resume(); if (d.suits.includes(id)) { SFX.click(); return this.wear(d.hero, d.suit === id ? null : id); }
+    if (this.tryOn !== id) { SFX.click(); return this.wear(d.hero, id); }
+    if (d.money < c.price) return SFX.no(); d.money -= c.price; d.suits.push(id); SFX.win(); this.wear(d.hero, id);
+  },
 
   /* ---------- screens ---------- */
-  toMenu() { this.state = 'menu'; this.camera.layers.disable(1); this.pos.set(0, 0, 1.6); this.y = this.vy = 0; this.down = 0; this.reset(false); if (World.cur) this.travel(0); Music.play('menu'); if (this.hero.dead) this.hero.revive(); if (Guard.state !== 'nest') { const e = Guard.egg; Guard.home(); Guard.reset(); void e; } },
+  toMenu() { this.state = 'menu'; this.camera.layers.disable(1); this.pos.set(0, 0, 1.6); this.y = this.vy = 0; this.down = 0; this.reset(false); this.menuPick(); if (World.cur) this.travel(0); Music.play('menu'); if (this.hero.dead) this.hero.revive(); if (Guard.state !== 'nest') { const e = Guard.egg; Guard.home(); Guard.reset(); void e; } },
   // start over: a second press within three seconds is needed
   reset(go) { const b = $('again'); clearTimeout(this.sureT); if (go && b.classList.contains('sure')) { this.live = false; Save.keep = () => {}; U.store('save', {}); location.reload(); return; } b.classList.toggle('sure', !!go); b.textContent = go ? '한 번 더 누르면 모두 지워진다' : '처음부터 다시'; b.classList.toggle('hidden', !Save.d.stolen); if (go) this.sureT = setTimeout(() => this.reset(false), 3000); },
   menu() {
     $('cast').innerHTML = CAST.map(([id, n]) => `<button data-id="${id}"><img src="../pink-vs-rin/assets/ui/${id}.png" alt=""><span>${n}</span></button>`).join('');
     $('cast').onclick = e => { const b = e.target.closest('button'); if (b) { SFX.resume(); SFX.click(); this.wear(b.dataset.id); } };
+    $('suits').onclick = e => { const b = e.target.closest('button'); if (b) this.suit(b.dataset.suit); };
+    setInterval(() => { const c = this.state === 'menu' && this.tryOn && Skins.costume(this.tryOn); if (c && Save.d.money >= c.price && $('suits').querySelector('.poor')) this.menuPick(); }, 1000);      // pets go on earning in the menu
     $('play').onclick = () => this.start(); $('again').onclick = () => this.reset(true); $('stop').onclick = () => this.pause(true); $('back').onclick = () => this.pause(false); $('swap').onclick = () => { if (this.carry) return; this.pause(false); this.shut(); this.toMenu(); Save.keep(); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
     $('fast').onclick = () => this.buySpeed(); $('room').onclick = () => this.buySlot(); $('act').onclick = () => this.act(); $('dexb').onclick = () => this.book ? this.shut() : this.read(); $('go').onclick = () => this.map(); $('mapx').onclick = () => this.unmap(); $('map').onclick = e => { if (e.target.id === 'map') this.unmap(); const b = e.target.closest('[data-zone]'); if (b) this.jumpTo(+b.dataset.zone); }; $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { this.tab = +b.dataset.tab; SFX.click(); this.read(); } }; $('close').onclick = () => this.shut(); $('book').onclick = e => { if (e.target.id === 'book') this.shut(); const b = e.target.closest('[data-sell]'); if (b) this.sell(+b.dataset.sell, b); if (e.target.closest('#buddy')) this.tame(); };
     $('jump').addEventListener('pointerdown', e => { e.preventDefault(); this.jump(); });
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerup', () => b.blur());
     $('play').textContent = Save.d.stolen ? '이어서 하기' : '시작';
   },
-  menuPick() { for (const b of $('cast').children) b.classList.toggle('on', b.dataset.id === Save.d.hero); },
+  menuPick() {
+    const d = Save.d; for (const b of $('cast').children) b.classList.toggle('on', b.dataset.id === d.hero);
+    $('suits').innerHTML = COSTUMES.map(c => { const own = d.suits.includes(c.id), cost = n => Rules.won(n).replace('.0', '') + '원', on = own ? d.suit === c.id : this.tryOn === c.id, wait = !!this._want && this._want.endsWith('/' + c.id) && !Heroes.cache[c.id];
+      return `<button type="button" data-suit="${c.id}" class="${on ? 'on' : ''}${on && !own && d.money < c.price ? ' poor' : ''}"><img src="../pink-vs-rin/assets/ui/${c.id}.png" alt=""><span><b>${c.name}</b><small>${wait ? '불러오는 중' : own ? on ? '입는 중 · 누르면 벗기' : '누르면 입기' : on ? d.money < c.price ? `${cost(c.price - d.money)} 모자란다` : `한 번 더 누르면 산다 · ${cost(c.price)}` : `입어 보기 · ${cost(c.price)}`}</small></span></button>`; }).join('');
+  },
   // everything stands still: the clock, the guardian and the hatching eggs
   pause(on) { if (on === !!this.paused || on && this.state !== 'play') return; this.paused = on; this.keys = {}; this.axis = null; $('stick').classList.add('hidden'); $('rest').classList.toggle('hidden', !on); $('swap').disabled = !!this.carry; $('swap').textContent = this.carry ? '알을 들고는 캐릭터를 바꿀 수 없다' : '캐릭터 바꾸기'; SFX.click(); if (on) Save.keep(); },
 
-  start() { if (this.state !== 'menu') return; SFX.resume(); Music.play(ZONE.id); SFX.click(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); this.state = 'play'; this.camera.layers.enable(1); if (!this.began) { this.began = true; this.clock = 0; this.say('알을 들고 안전선까지 달려라!', 3); } this.pos.set(0, 0, 6); this.face = Math.PI; },
+  start() { if (this.state !== 'menu') return; if (this.tryOn || this._want) this.wear(Save.d.hero);      // a costume that was only tried on stays in the shop
+    SFX.resume(); Music.play(ZONE.id); SFX.click(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); this.state = 'play'; this.camera.layers.enable(1); if (!this.began) { this.began = true; this.clock = 0; this.say('알을 들고 안전선까지 달려라!', 3); } this.pos.set(0, 0, 6); this.face = Math.PI; },
   say(t, sec = 2, hot) { const e = $('say'); e.textContent = t; e.className = hot ? 'hot' : ''; void e.offsetWidth; e.classList.add('on'); this.sayT = sec; },
 
   /* ---------- controls ---------- */

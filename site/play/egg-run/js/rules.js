@@ -96,7 +96,7 @@ const Save = {
     const away = U.clamp((Date.now() - num(s.at, 0, 1e15, Date.now())) / 1000, 0, 1e7), nest = [];
     for (const e of list(s.nest)) if (good(e) && e.slot >= 0 && e.slot < slots && !pets[e.slot] && !nest.some(n => n.slot === e.slot)) nest.push({ slot: e.slot, kind: e.kind, size: Math.round(e.size), left: Math.max(0, num(e.left, 0, 1e6, 0) - away) });
     const dex = PETS.map(p => p.id).filter(id => list(s.dex).includes(id) || pets.some(p => p && p.kind === id));
-    return this.d = { money: num(s.money, 0, 1e18, 0), speed: Math.floor(num(s.speed, SPEED.start, SPEED.max, SPEED.start)), slots, pets, nest, dex, buddy: ZONES.some(z => z.id === s.buddy && z.pets.every(p => dex.includes(p.id))) ? s.buddy : null, hero: typeof s.hero === 'string' ? s.hero : 'pink', best: num(s.best, 0, MAX, 0), stolen: num(s.stolen, 0, 1e9, 0) };
+    return this.d = { money: num(s.money, 0, 1e18, 0), speed: Math.floor(num(s.speed, SPEED.start, SPEED.max, SPEED.start)), slots, pets, nest, dex, buddy: ZONES.some(z => z.id === s.buddy && z.pets.every(p => dex.includes(p.id))) ? s.buddy : null, hero: typeof s.hero === 'string' ? s.hero : 'pink', suits: COSTUMES.map(c => c.id).filter(id => list(s.suits).includes(id)), suit: Skins.costume(s.suit) && list(s.suits).includes(s.suit) ? s.suit : null, best: num(s.best, 0, MAX, 0), stolen: num(s.stolen, 0, 1e9, 0) };
   },
   keep() { this.d.nest = Eggs.list.filter(e => e.state === 'hatch').map(e => ({ slot: e.slot, kind: e.kind, size: e.size, left: e.left })); this.d.at = Date.now(); U.store('save', this.d); },
   get perSec() { return this.d.pets.reduce((a, p) => a + (p ? Rules.income(p) : 0), 0); },
