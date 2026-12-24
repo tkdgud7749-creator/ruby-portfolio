@@ -126,6 +126,22 @@
       "theme": "warm"
     },
     {
+      "key": "rin",
+      "name": "Rin 凛",
+      "aliases": ["린", "Rin", "凛"],
+      "tagline": "AI",
+      "langs": ["en", "ja"],
+      "avatar": "",
+      "instagram": {
+        "handle": "rin.ai.tokyo",
+        "tokenEnv": "IG_TOKEN_MAIN",
+        "publicOnly": true
+      },
+      "seriesOrder": [],
+      "seriesKeywords": {},
+      "theme": "dark"
+    },
+    {
       "key": "prompts",
       "name": "프롬프트",
       "mode": "prompts",
@@ -138,7 +154,9 @@
     "협찬",
     "ad",
     "sponsored",
-    "paidpartnership"
+    "paidpartnership",
+    "pr",
+    "広告"
   ],
   "brandNames": { "dreamina_ai": "Dreamina" },
   "adPhrases": [

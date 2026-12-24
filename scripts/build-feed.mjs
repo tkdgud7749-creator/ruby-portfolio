@@ -99,7 +99,7 @@ async function fetchByDiscovery(ch, t, via) {
   let after = '', info = null;
   for (let n = 0; n < 30; n++) {
     const m = after ? `media.after(${after}).limit(50){${F}}` : `media.limit(50){${F}}`;
-    const r = await getJSON(`${FB}/${via}?fields=business_discovery.username(${user}){username,followers_count,${m}}&access_token=${t}`);
+    const r = await getJSON(`${FB}/${via}?fields=business_discovery.username(${user}){username,followers_count,profile_picture_url,${m}}&access_token=${t}`);
     const bd = r.business_discovery;
     info ||= bd;
     media.push(...(bd.media?.data || []));
@@ -111,6 +111,8 @@ async function fetchByDiscovery(ch, t, via) {
   return {
     followers: info.followers_count ?? null,
     username: info.username,
+    // 공개 정보로 읽는 계정은 프로필 사진이 아직 없을 때만 받는다 (이미 있는 사진은 그대로)
+    avatarSrc: ch.instagram.publicOnly ? info.profile_picture_url || null : null,
     items: videos.map((m) => ({
       id: `ig-${m.id}`, platform: 'instagram', channel: ch.key, url: m.permalink, code: igCode(m.permalink),
       caption: m.caption || '', title: cleanTitle(m.caption), thumbSrc: m.thumbnail_url || null, video: null,
@@ -158,6 +160,14 @@ async function fetchInstagram(ch) {
   const token = process.env[acc.tokenEnv];
   if (!token) { log(`${ch.key}: 인스타 토큰 없음(${acc.tokenEnv}) → 이전 데이터 유지`); return null; }
   const t = encodeURIComponent(token);
+  // 토큰에 연결되지 않은 계정(다른 비즈니스 포트폴리오)은 처음부터 공개 정보로만 읽는다
+  if (acc.publicOnly) {
+    let err = new Error('공개 정보를 읽을 연결 계정이 없음');
+    for (const via of cfg.channels.map((c) => c.instagram?.igUserId).filter(Boolean)) {
+      try { return await fetchByDiscovery(ch, t, via); } catch (e) { err = e; }
+    }
+    throw err;
+  }
   // 인스타 로그인 토큰(graph.instagram.com)과 통합 로그인·시스템 사용자 토큰(graph.facebook.com) 모두 지원
   let base = IG, node = 'me', me;
   try {
@@ -356,7 +366,7 @@ async function localThumb(it) {
 await fs.mkdir(THUMBS, { recursive: true });
 const items = new Map();
 const chOut = [];
-const findChannel = (v) => channels.find((c) => norm(c.key) === norm(v) || norm(c.name) === norm(v));
+const findChannel = (v) => channels.find((c) => [c.key, c.name, ...(c.aliases || [])].some((n) => norm(n) === norm(v)));
 const channelOfX = (handle) => channels.find((c) => c.x?.handle && norm(c.x.handle) === norm(handle));
 
 for (const ch of channels) {
@@ -410,7 +420,7 @@ for (const ch of channels) {
     followers.push({ key: 'x', label: 'X', url: `https://x.com/${ch.x.handle}`, count });
   }
 
-  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark", mode: ch.mode || undefined });
+  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark", mode: ch.mode || undefined, langs: ch.langs || undefined });
 }
 
 let sheet = null;

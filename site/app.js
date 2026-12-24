@@ -5,7 +5,6 @@
 
   // ---------- 한국어/영어 ----------
   let lang = 'ko';
-  try { lang = localStorage.getItem('lang') === 'en' ? 'en' : (localStorage.getItem('lang') ? 'ko' : (navigator.language || '').startsWith('ko') ? 'ko' : 'en'); } catch {}
   const DICT = {
     ko: {
       works: '작품', series: '시리즈', ads: '광고 작업', games: '게임', kit: '미디어킷', contact: '광고 문의',
@@ -30,7 +29,6 @@
       ctaH: '함께 만들어 볼까요?', ctaP: '브랜드·제품 소개와 원하시는 일정만 보내 주세요.', pdf: 'PDF로 저장', src: '수치는 인스타그램 공식 API 기준',
       mainCast: '주요 인물', cast: '등장인물', shortCast: '단편 등장인물',
       promptShow: '프롬프트 보기', promptHide: '프롬프트 접기', copy: '복사', promptCopied: '프롬프트를 복사했어요', noPrompts: '아직 등록된 프롬프트가 없어요.',
-      langBtn: 'EN', langLabel: 'Switch to English',
     },
     en: {
       works: 'Works', series: 'Series', ads: 'Brand work', games: 'Games', kit: 'Media kit', contact: 'Contact',
@@ -55,9 +53,45 @@
       ctaH: "Let's make something together.", ctaP: 'Send us your brand, product and timeline.', pdf: 'Save as PDF', src: 'Figures from the official Instagram API',
       mainCast: 'Main cast', cast: 'Cast', shortCast: 'Other characters',
       promptShow: 'Show prompt', promptHide: 'Hide prompt', copy: 'Copy', promptCopied: 'Prompt copied', noPrompts: 'No prompts yet.',
-      langBtn: '한국어', langLabel: '한국어로 보기',
+    },
+    ja: {
+      works: '作品', series: 'シリーズ', ads: '広告実績', games: 'ゲーム', kit: 'メディアキット', contact: 'お仕事のご相談',
+      pop: '人気順', latest: '新着順', week: '今週の人気',
+      views: '再生回数', weekGain: (v) => `今週 +${v}`, followers: '総フォロワー', totalViews: '累計再生回数', count: '作品', eps: (n) => `${n}本`,
+      updated: '最終更新', loadFail: '動画を読み込めませんでした。しばらくしてからもう一度お試しください。',
+      noVideos: 'まだ動画がありません。', noAds: '広告実績はまだありません。', noSeries: 'シリーズはまだありません。', noSuch: (n) => `「${n}」というシリーズはまだありません。`,
+      untitled: '無題', play: '再生', sum: (v) => `累計 ${v}`,
+      season: (s) => `シーズン${s}`, ep: (e) => `第${e}話`,
+      copyLink: 'リンクをコピー', copied: 'リンクをコピーしました', close: '閉じる', prev: '前の動画', next: '次の動画', orig: '元の投稿を見る',
+      viewOn: (p) => `${p}で見る`, onlyOrig: 'この動画は元の投稿でご覧いただけます。', demoVid: 'サンプルデータのため動画はありません。',
+      demo: 'サンプルデータによるプレビューです。',
+      dlgTitle: '広告・コラボのご相談', dlgSub: 'ブランド・商品の概要とご希望の日程をお送りください。確認後、早めにご返信いたします。',
+      copyMail: 'アドレスをコピー', gmail: 'Gmailで書く', mailApp: 'メールアプリで書く', mailCopied: 'メールアドレスをコピーしました。',
+      subject: (n) => `【お仕事のご相談】${n} コラボのご提案`,
+      body: ['はじめまして。コラボのご提案でご連絡しました。', '', '- ブランド・商品:', '- ご希望のコンテンツ形式:', '- ご希望の日程:', '- ご予算（任意）:', '- ご担当者の連絡先:', ''],
+      fitLabel: 'こんなブランドと相性が良いです', numbers: '数字で見るチャンネル', avgViews: '1本あたりの平均再生回数', sumOf: (n) => `動画${n}本の合計`,
+      reach: '月間リーチ', monthViews: '月間再生回数', inter: '月間インタラクション', last30: '直近30日・Instagram', interSub: 'いいね・コメント・保存・シェア',
+      audience: '視聴者層', age: '年齢', gender: '性別', disclosed: '（公開分）', country: '国', F: '女性', M: '男性',
+      topWorks: '代表作品', collabs: 'ブランドコラボ', withBrands: 'コラボ実績', toolsUsed: '制作プラットフォーム', model: '生成モデル', services: '制作プラン', process: '制作の流れ',
+      steps: ['お問い合わせ・ブリーフ', '企画のご提案', '制作', '修正・確認', '公開・レポート'], faq: 'よくある質問',
+      ctaH: '一緒に作りませんか？', ctaP: 'ブランド・商品の概要とご希望の日程をお送りください。', pdf: 'PDFで保存', src: '数値はInstagram公式APIに基づきます',
+      mainCast: '主な登場人物', cast: '登場人物', shortCast: '短編の登場人物',
+      promptShow: 'プロンプトを見る', promptHide: 'プロンプトを閉じる', copy: 'コピー', promptCopied: 'プロンプトをコピーしました', noPrompts: 'まだプロンプトがありません。',
     },
   };
+  const LANG_BTN = { ko: ['한국어', '한국어로 보기'], en: ['EN', 'Switch to English'], ja: ['日本語', '日本語で見る'] };
+  // 채널마다 쓰는 언어가 다르다(기본 한국어/영어, 린은 영어/일본어 — config langs). 고른 언어는 언어 묶음별로 따로 기억한다
+  const langsOf = (c) => c?.langs || ['ko', 'en'];
+  const langKey = (c) => (c?.langs ? 'lang:' + c.langs.join('-') : 'lang');
+  function pickLang(c) {
+    const ls = langsOf(c);
+    let saved = null;
+    try { saved = localStorage.getItem(langKey(c)); } catch {}
+    if (ls.includes(saved)) return saved;
+    const nav = (navigator.language || '').slice(0, 2);
+    return ls.includes(nav) ? nav : ls.includes('en') ? 'en' : ls[0];
+  }
+  const otherLang = () => { const ls = langsOf(ch); return ls[(ls.indexOf(lang) + 1) % ls.length]; };
   const t = (k, ...a) => { const v = DICT[lang][k] ?? DICT.ko[k]; return typeof v === 'function' ? v(...a) : v; };
 
   const fmt = (n) => {
@@ -67,6 +101,12 @@
       if (n >= 1e6) return one(n / 1e6) + 'M';
       if (n >= 1e4) return Math.round(n / 1e3) + 'K';
       return Number(n).toLocaleString('en-US');
+    }
+    if (lang === 'ja') {
+      if (n >= 1e8) return one(n / 1e8) + '億';
+      if (n >= 1e7) return Math.round(n / 1e4).toLocaleString('ja-JP') + '万';
+      if (n >= 1e4) return one(n / 1e4) + '万';
+      return Number(n).toLocaleString('ja-JP');
     }
     if (n >= 1e8) return one(n / 1e8) + '억';
     if (n >= 1e7) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
@@ -103,6 +143,7 @@
   init();
 
   async function init() {
+    lang = pickLang(null);
     applyLang();
     try {
       const r = await fetch('data/feed.json', { cache: 'no-cache' });
@@ -125,16 +166,17 @@
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     document.querySelectorAll('[data-t-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tLabel)); });
-    $('#lang').textContent = t('langBtn');
-    $('#lang').setAttribute('aria-label', t('langLabel'));
+    const [btn, label] = LANG_BTN[otherLang()];
+    $('#lang').textContent = btn;
+    $('#lang').setAttribute('aria-label', label);
     if (feed?.updatedAt) {
       const d = new Date(feed.updatedAt);
-      $('#updated').textContent = `${t('updated')} ${d.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+      $('#updated').textContent = `${t('updated')} ${d.toLocaleString({ en: 'en-US', ja: 'ja-JP' }[lang] || 'ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
     }
   }
   $('#lang').addEventListener('click', () => {
-    lang = lang === 'ko' ? 'en' : 'ko';
-    try { localStorage.setItem('lang', lang); } catch {}
+    lang = otherLang();
+    try { localStorage.setItem(langKey(ch), lang); } catch {}
     applyLang();
     route();
   });
@@ -247,6 +289,9 @@
     if (found) parts = parts.slice(1);
     const next = found || feed.channels[0] || { key: 'main', name: '', followers: [] };
     if (next !== ch) { ch = next; items = feed.items.filter((i) => !feed.channels.length || i.channel === ch.key); }
+    document.body.classList.toggle('jp', langsOf(ch).includes('ja'));
+    const want = pickLang(ch);
+    if (want !== lang) { lang = want; applyLang(); }
     renderChannel();
     const [tab, ...rest] = parts;
 
@@ -341,7 +386,7 @@
     const b = badges(it);
     return `<button class="card" data-i="${i}" aria-label="${esc(it.title || t('untitled'))} ${esc(t('play'))}"${it.video ? ` data-v="${esc(it.video)}"` : ''}>
         ${thumb(it, undefined, wide)}
-        ${ranked && i < 3 && it.views != null ? `<span class="rank">${lang === 'en' ? '#' + (i + 1) : (i + 1)}</span>` : ''}
+        ${ranked && i < 3 && it.views != null ? `<span class="rank">${lang === 'ko' ? (i + 1) : '#' + (i + 1)}</span>` : ''}
         ${it.ad && it.brand ? `<span class="tag brand">${esc(it.brand)}</span>` : ''}
         <span class="tag pf">${it.platform === 'x' ? 'X' : 'IG'}</span>
         <span class="meta">
@@ -479,7 +524,7 @@
   function renderGames() {
     stopPreview();
     $('#games').innerHTML = GAMES.filter((g) => g.channel === ch.key).map((g) => {
-      const x = g[lang];
+      const x = g[lang] || g.en;
       return `<a class="game" href="${g.url}"><span class="game-art"><img src="${g.img}" alt="" width="1280" height="720"></span>
         <span class="game-txt"><b>${esc(x.title)}</b><span>${esc(x.desc)}</span><small>${esc(x.meta)}</small><i class="btn">${esc(x.go)}</i></span></a>`;
     }).join('');
@@ -488,7 +533,8 @@
   function renderKit() {
     stopPreview();
     const kit = ch.kit || {};
-    const en = lang === 'en';
+    const sfx = { en: 'En', ja: 'Ja' }[lang] || '';
+    const kv = (k) => kit[k + sfx] || kit[k];
     const st = ch.stats || {};
     const vids = items.filter((i) => i.views != null);
     const fol = total(ch.followers || [], (f) => f.count);
@@ -503,17 +549,17 @@
       ${it.ad && it.brand ? `<span class="tag brand">${esc(it.brand)}</span>` : ''}
       <span class="meta"><span class="t">${esc(it.title || t('untitled'))}</span><span class="v">${it.views != null ? `${EYE}${fmt(it.views)}` : ''}<span class="d">${ymd(it.date)}</span></span></span></button>`;
     const kpi = (v, l, s) => v ? `<div class="kpi"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>` : '';
-    const steps = (en ? kit.processEn : kit.process) || t('steps');
+    const steps = (sfx ? kit['process' + sfx] : kit.process) || t('steps');
     const asOf = st.asOf ? st.asOf.replace(/-/g, '.') : ymd(feed.updatedAt);
-    const fit = (en ? kit.brandsEn : kit.brands) || [];
-    const services = (en ? kit.servicesEn : kit.services) || [];
-    const faq = (en ? kit.faqEn : kit.faq) || [];
+    const fit = (sfx ? kit['brands' + sfx] : kit.brands) || [];
+    const services = (sfx ? kit['services' + sfx] : kit.services) || [];
+    const faq = (sfx ? kit['faq' + sfx] : kit.faq) || [];
     const strip = (title, arr) => arr.length ? `<div class="strip"><h4>${title}</h4><ul>${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
     $('#kit').innerHTML = `
       <div class="kit-cover">
         <p class="eyebrow">PORTFOLIO &amp; MEDIA KIT</p>
-        <h2>${esc((en && kit.headlineEn) || kit.headline || ch.name)}</h2>
-        ${(en && kit.introEn) || kit.intro ? `<p class="lead">${esc((en && kit.introEn) || kit.intro)}</p>` : ''}
+        <h2>${esc(kv('headline') || ch.name)}</h2>
+        ${kv('intro') ? `<p class="lead">${esc(kv('intro'))}</p>` : ''}
         ${fit.length ? `<p class="fit-label">${t('fitLabel')}</p><ul class="fit">${fit.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
       </div>
 

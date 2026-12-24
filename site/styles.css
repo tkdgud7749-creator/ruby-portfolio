@@ -370,3 +370,6 @@ body[data-mode="prompts"] .tabs, body[data-mode="prompts"] #followers, body[data
 .game-txt .btn { font-style: normal; margin-top: 4px; }
 @media (min-width: 720px) { .game { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } .game-txt { padding: 28px 32px; } }
 @media print { .games { display: none; } }
+
+/* 일본어 채널: 한국어 글꼴에 없는 한자·가나가 섞이지 않게 일본어 글꼴을 먼저 쓴다 */
+body.jp { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, "Pretendard Variable", system-ui, sans-serif; }
