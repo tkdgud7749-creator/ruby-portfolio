@@ -7,7 +7,7 @@
   let lang = 'ko';
   const DICT = {
     ko: {
-      works: '작품', series: '시리즈', ads: '광고 작업', gameBtn: '미니게임 2종', kit: '미디어킷', contact: '광고 문의',
+      works: '작품', series: '시리즈', ads: '광고 작업', gameBtn: '미니게임 3종', kit: '미디어킷', contact: '광고 문의',
       pop: '인기순', latest: '최신순', week: '이번 주 인기',
       views: '조회수', weekGain: (v) => `이번 주 +${v}`, followers: '총 팔로워', totalViews: '누적 조회수', count: '작품', eps: (n) => `${n}편`,
       updated: '마지막 업데이트', loadFail: '영상을 불러오지 못했어요. 잠시 후 다시 열어 주세요.',
@@ -142,6 +142,11 @@
     ko: { title: '알 훔치기', desc: '수호자 몰래 알을 훔쳐 안전선까지 달리는 게임. 알에서 나온 동물이 돈을 벌고, 그 돈으로 더 빨라져 6개 구역을 엽니다. 동물은 48종입니다.', meta: '시험판 · PC · 휴대폰 · 설치 없음', go: '플레이' },
     en: { title: 'Egg Thief', desc: 'Grab an egg, outrun the giant guardian and reach the safe line. Hatched animals earn money that makes you faster. Six zones, 48 animals.', meta: 'Beta · PC & mobile · no install · in Korean', go: 'Play' },
     ja: { title: 'たまごどろぼう', desc: '守護者の目を盗んでたまごを運び、安全ラインまで逃げ切るゲーム。生まれた動物が稼いだお金で足を速くし、6つのエリアを開放。動物は48種類。', meta: 'テスト版 · PC・スマホ対応 · インストール不要 · 韓国語のみ', go: 'プレイ' },
+  }, {
+    url: 'play/kart/', img: 'play/kart/cover.jpg',
+    ko: { title: '드리프트 카트', desc: '드리프트로 게이지를 채워 부스터를 쓰는 레이싱 게임. 8명 중 한 명을 골라 AI 7명과 2바퀴를 겨룹니다. 맵은 5개이고 맵마다 지름길이 있습니다.', meta: '시험판 · PC · 휴대폰 · 설치 없음', go: '플레이' },
+    en: { title: 'Drift Kart', desc: 'Drift to fill the gauge, then fire the booster. Pick one of eight drivers and race seven AI rivals for two laps. Five courses, each with shortcuts.', meta: 'Beta · PC & mobile · no install · in Korean', go: 'Play' },
+    ja: { title: 'ドリフトカート', desc: 'ドリフトでゲージをためてブースターを使うレースゲーム。8人から1人を選び、AI7人と2周を競います。コースは5つ、どのコースにも近道があります。', meta: 'テスト版 · PC・スマホ対応 · インストール不要 · 韓国語のみ', go: 'プレイ' },
   }];
   const video = $('#video');
   const link = (...parts) => '#/' + [ch.key, ...parts].map(encodeURIComponent).join('/');
