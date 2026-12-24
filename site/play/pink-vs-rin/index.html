@@ -22,7 +22,7 @@
 <link rel="manifest" href="app.webmanifest">
 <meta name="apple-mobile-web-app-title" content="핑크 vs 린">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 
@@ -72,6 +72,8 @@
     <div id="btn-pause" class="tbtn small">II</div>
   </div>
 
+  <button id="viewbtn" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path class="shut" d="M8 10V7a4 4 0 0 1 8 0v3"/><path class="open" d="M8 10V6a4 4 0 0 1 7.6-1.7"/></svg><span></span></button>
+
   <!-- ============ MENU ============ -->
   <div id="menu" class="overlay">
     <div class="logo">
@@ -86,7 +88,7 @@
     </div>
     <div id="kit"></div>
 
-    <div class="startrow"><button id="playbtn" class="bigbtn">시작</button><button id="fsbtn" class="hidden" type="button">주소줄 없애기</button></div>
+    <div class="startrow"><button id="playbtn" class="bigbtn">시작</button><button id="skinbtn" type="button">스킨 <b><i>◉</i> <span id="coins">0</span></b></button><button id="fsbtn" class="hidden" type="button">주소줄 없애기</button></div>
 
     <div class="gfxrow" data-gfx>
       <span class="gfx-label">화질</span>
@@ -96,7 +98,7 @@
     </div>
 
     <div class="controls">
-      <b>WASD</b> 이동 · <b>마우스</b> 시점 · <b>SHIFT</b> 회피 · <b>SPACE</b> 점프 · <b>P</b> 멈춤
+      <b>WASD</b> 이동 · <b>V</b> 시야 고정/자유 · <b>SHIFT</b> 회피 · <b>SPACE</b> 점프 · <b>P</b> 멈춤
       <br><span class="dim">공격은 자동. 보스의 빨간 바닥은 비키고, 노란 바닥은 점프로도 넘는다.</span>
     </div>
     <div class="best" id="bestline"></div>
@@ -129,6 +131,7 @@
   <div id="gameover" class="overlay hidden">
     <div id="go-title">쓰러졌다…</div>
     <div id="go-stats"></div>
+    <div id="go-coins"></div>
     <button id="againbtn" class="bigbtn">다시 하기</button>
   </div>
 
@@ -148,21 +151,22 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/SkeletonUtils.js"></script>
-<script src="js/util.js?v=9"></script>
-<script src="js/gfx.js?v=9"></script>
-<script src="js/postfx.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/fx.js?v=9"></script>
-<script src="js/heroes.js?v=9"></script>
-<script src="js/player.js?v=9"></script>
-<script src="js/enemies.js?v=9"></script>
-<script src="js/weapons.js?v=9"></script>
-<script src="js/skills.js?v=9"></script>
-<script src="js/bosses.js?v=9"></script>
-<script src="js/upgrades.js?v=9"></script>
-<script src="js/ui.js?v=9"></script>
-<script src="js/touch.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="js/util.js?v=11"></script>
+<script src="js/gfx.js?v=11"></script>
+<script src="js/postfx.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/world.js?v=11"></script>
+<script src="js/fx.js?v=11"></script>
+<script src="js/skins.js?v=11"></script>
+<script src="js/heroes.js?v=11"></script>
+<script src="js/player.js?v=11"></script>
+<script src="js/enemies.js?v=11"></script>
+<script src="js/weapons.js?v=11"></script>
+<script src="js/skills.js?v=11"></script>
+<script src="js/bosses.js?v=11"></script>
+<script src="js/upgrades.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/touch.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
 </body>
 </html>

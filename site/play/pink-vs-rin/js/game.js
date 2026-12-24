@@ -23,9 +23,10 @@ const Game = {
   currentPicks: null,
   won: false,
 
+  camFixed: true,            // slanted view that never turns; the lock button switches it
   camYaw: 0,
-  camPitch: 0.62,
-  camDist: 15,
+  camPitch: 0.92,
+  camDist: 19,
   camPos: new THREE.Vector3(),
   camLook: new THREE.Vector3(),
   _sunNdc: new THREE.Vector3(),
@@ -75,7 +76,7 @@ const Game = {
     // ---- lights ----
     // the environment map now carries most of the ambient, so the hemisphere
     // light is only a gentle fill
-    const hemi = new THREE.HemisphereLight(GFX.col(0xbcc9dd), GFX.col(0x4a5040), 0.52);
+    const hemi = new THREE.HemisphereLight(GFX.col(0xbcc9dd), GFX.col(0x4a5040), 0.95);
     this.scene.add(hemi);
 
     // warm key from the direction of the painted sun
@@ -126,6 +127,16 @@ const Game = {
     requestAnimationFrame(t => this.loop(t));
   },
 
+  VIEW: { fixed: { pitch: 0.92, dist: 19 }, free: { pitch: 0.62, dist: 15 } },
+  resetView() { const v = this.VIEW[this.camFixed ? 'fixed' : 'free']; this.camYaw = 0; this.camPitch = v.pitch; this.camDist = v.dist; },
+  setView(fixed) {
+    this.camFixed = fixed; U.store('view', fixed ? 'fixed' : 'free');
+    if (fixed) this.camYaw = U.angleDelta(0, this.camYaw);      // back to the front the short way round
+    const v = this.VIEW[fixed ? 'fixed' : 'free']; this.camPitch = v.pitch; this.camDist = v.dist; if (fixed) this.camYaw = 0;
+    if (fixed) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); TouchCtl.lookId = null; } else this.lockPointer();
+    UI.syncView(); if (this.state === 'playing') UI.toast(fixed ? '시야 고정' : '시야 자유', '#3dd6ff');
+  },
+
   _fov() { return window.innerWidth < window.innerHeight * 0.8 ? 74 : 58; },      // an upright phone needs a wider view
 
   // ---------------------------------------------------------
@@ -150,6 +161,7 @@ const Game = {
       if (k === 'p' || k === 'escape') {
         if (this.state === 'playing' || this.state === 'paused') this.togglePause();
       }
+      if (k === 'v' && this.state === 'playing') this.setView(!this.camFixed);
       if (k === 'm') { SFX.muted = !SFX.muted; UI.toast(SFX.muted ? '소리 끔' : '소리 켬', '#3dd6ff'); }
       if (k === 'enter' && this.state === 'menu') this.start();
       if (k === 'r' && this.state === 'levelup') this.reroll();
@@ -165,7 +177,11 @@ const Game = {
 
     // tabbing away halts requestAnimationFrame anyway; pausing properly means
     // you come back to a menu instead of to a horde already on top of you
+    const keep = () => { if (['playing', 'paused', 'levelup'].includes(this.state)) Wallet.settle(); };      // closing the page must not lose the coins
+    window.addEventListener('pagehide', keep);
+    window.addEventListener('storage', () => { Wallet.d = null; if (this.state === 'menu') { UI._buildKit(this.selectedChar); UI._dress(); } });      // bought or earned in another tab
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) keep();
       if (document.hidden && this.state === 'playing') this.togglePause();
     });
 
@@ -178,14 +194,14 @@ const Game = {
       this.pointerLocked = document.pointerLockElement === canvas;
     });
     document.addEventListener('mousemove', e => {
-      if (this.pointerLocked && this.state === 'playing') {
+      if (this.pointerLocked && this.state === 'playing' && !this.camFixed) {
         this.camYaw -= e.movementX * 0.0026;
         this.camPitch = U.clamp(this.camPitch + e.movementY * 0.0020, 0.12, 1.25);
       }
     });
     canvas.addEventListener('wheel', e => {
       if (this.state !== 'playing') return;
-      this.camDist = U.clamp(this.camDist + Math.sign(e.deltaY) * 1.2, 8, 26);
+      this.camDist = U.clamp(this.camDist + Math.sign(e.deltaY) * 1.2, this.camFixed ? 13 : 8, 26);
       e.preventDefault();
     }, { passive: false });
   },
@@ -197,13 +213,13 @@ const Game = {
     this.input.left = k['a'] || k['arrowleft'] ? 1 : 0;
     this.input.right = k['d'] || k['arrowright'] ? 1 : 0;
     // keyboard camera turn, for anyone who doesn't want pointer lock
-    if (k['q']) this.camYaw += 2.2 * 0.016;
-    if (k['e']) this.camYaw -= 2.2 * 0.016;
+    if (k['q'] && !this.camFixed) this.camYaw += 2.2 * 0.016;
+    if (k['e'] && !this.camFixed) this.camYaw -= 2.2 * 0.016;
     TouchCtl.apply(this.input);              // thumbstick overrides the keys
   },
 
   lockPointer() {
-    if (TouchCtl.enabled) return;            // no pointer lock on a touchscreen
+    if (TouchCtl.enabled || this.camFixed) return;      // no pointer lock on a touchscreen, and the fixed view leaves the mouse alone
     if (this.state !== 'playing') return;
     const canvas = this.renderer.domElement;
     if (!canvas.requestPointerLock) return;
@@ -222,7 +238,7 @@ const Game = {
     this.wave = 1;
     this.pendingLevels = 0;
     this.rerolls = 2;
-    this.won = false;
+    this.won = false; Wallet.begin();
     this.currentPicks = null;
 
     Upgrades.reset();
@@ -236,9 +252,7 @@ const Game = {
     Weapons.add(Player.char.kit[0]);
     Bosses.prepare();
 
-    this.camYaw = 0;
-    this.camPitch = 0.62;
-    this.camDist = 15;
+    this.resetView();
     this._snapCamera();
 
     UI.hideBoss();
@@ -252,6 +266,7 @@ const Game = {
   },
 
   quitToMenu() {
+    if (this.state !== 'menu' && this.state !== 'over') Wallet.settle();      // leaving early still pays
     this.state = 'menu';
     TouchCtl.release();
     Enemies.clear();
@@ -261,7 +276,7 @@ const Game = {
     if (document.exitPointerLock) document.exitPointerLock();
     UI.hideBoss();
     UI.show('menu');
-    UI.showBest();
+    UI.showBest(); UI._buildKit(this.selectedChar);
   },
 
   toMenuFromGameOver() { this.quitToMenu(); },
@@ -317,7 +332,7 @@ const Game = {
   _gameOver(win) {
     this.state = 'over';
     TouchCtl.release();
-    this.won = !!win;
+    this.won = !!win; Wallet.settle();
     if (document.exitPointerLock) document.exitPointerLock();
 
     const key = 'best_' + this.diffId, best = U.store(key) || { time: 0 };
@@ -356,7 +371,7 @@ const Game = {
 
     // and pull it in rather than let it end up inside a trunk or a canopy
     this._eye.set(p.x, p.y + 1.7, p.z);
-    const reach = World.cameraReach(this._eye, want);
+    const reach = this.camFixed ? 1 : World.cameraReach(this._eye, want);      // the fixed view never jumps: scenery in the way turns see-through instead
     // snap in fast when something intrudes, ease back out slowly
     this._camReach = reach < this._camReach
       ? reach
@@ -366,7 +381,7 @@ const Game = {
     // Pulling in handles foliage, but if the shortened position still lands
     // inside a trunk we would be looking at the inside of a cylinder. Shove it
     // clear of solid geometry as a last resort.
-    World.resolveCircle(want, 0.55, want.y);
+    if (!this.camFixed) World.resolveCircle(want, 0.55, want.y);
     const floorY = World.heightAt(want.x, want.z) + 2.2;
     if (want.y < floorY) want.y = floorY;
 
@@ -536,6 +551,7 @@ const Game = {
 window.addEventListener('load', async () => {
   try {
     Game.selectedChar = Math.max(0, CHARACTERS.findIndex(c => c.id === U.store('char')));
+    Game.camFixed = U.store('view') !== 'free'; Game.resetView();
     if (DIFFS[U.store('diff')]) Game.diffId = U.store('diff');
     await Heroes.load(CHARACTERS[Game.selectedChar].id);
     Game.boot();

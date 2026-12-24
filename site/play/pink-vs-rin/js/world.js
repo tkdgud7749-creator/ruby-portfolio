@@ -265,6 +265,7 @@ const World = {
       }
 
       // hand-painted mottling so the flat shading reads as texture
+      { const g = tmp.r * 0.3 + tmp.g * 0.55 + tmp.b * 0.15; tmp.r += (g - tmp.r) * 0.34; tmp.g += (g - tmp.g) * 0.34; tmp.b += (g * 1.06 - tmp.b) * 0.34; }      // quiet ground, loud monsters
       const j = 0.86 + U.hash2(Math.round(x * 2.2), Math.round(z * 2.2)) * 0.28;
       colors[i * 3] = tmp.r * j;
       colors[i * 3 + 1] = tmp.g * j;
@@ -595,9 +596,9 @@ ${this._waveGLSL()}
       const roll = Math.random();
       const steep = slope > 0.3;
 
-      if (!steep && roll < 0.17) {
+      if (!steep && roll < 0.062) {
         // layered conifer
-        const s = U.rand(0.75, 1.7);
+        const s = U.rand(0.55, 1.0);
         // trunk blocks; the canopy above it does not, so shots still fly
         // through foliage rather than stopping dead in a cloud of leaves
         this.addCollider(x, z, 0.6 * s, 6.2 * s);
@@ -609,37 +610,37 @@ ${this._waveGLSL()}
         canopyA.push({ x, y: y + 2.9 * s, z, s: s * 2.5, sy: s * 2.8, ry });
         canopyB.push({ x, y: y + 4.2 * s, z, s: s * 1.85, sy: s * 2.4, ry });
         if (Math.random() < 0.6) canopyC.push({ x, y: y + 5.25 * s, z, s: s * 1.2, sy: s * 1.9, ry });
-      } else if (roll < 0.30) {
+      } else if (roll < 0.105) {
         // lift has to scale with the boulder, otherwise small ones hover
-        const s = U.rand(0.55, 2.3), lift = U.rand(0.3, 0.55) * s;
+        const s = U.rand(0.4, 1.15), lift = U.rand(0.3, 0.55) * s;
         this.addCollider(x, z, 0.82 * s, lift + 0.9 * s);
         rocks.push({ x, y: y + lift, z, s, ry, rx: U.rand(0, 1), rz: U.rand(0, 1) });
-      } else if (!steep && roll < 0.38) {
-        const s = U.rand(0.5, 1.25);
+      } else if (!steep && roll < 0.125) {
+        const s = U.rand(0.4, 0.75);
         stems.push({ x, y: y + 0.6 * s, z, s: s * 0.42, sy: s * 1.25, ry });
         caps.push({ x, y: y + 1.1 * s, z, s: s * 1.3, sy: s * 0.85, ry });   // seated on the stem
-      } else if (roll < 0.44) {
-        const s = U.rand(0.3, 0.8), sy = U.rand(1.5, 3.6);
+      } else if (roll < 0.137) {
+        const s = U.rand(0.3, 0.8), sy = U.rand(1.1, 2.0);
         const lift = sy * 0.5 - U.rand(0.2, 0.5);      // base buried, not hovering
         this.addCollider(x, z, s * 0.9, lift + sy * 0.5);
         crystals.push({ x, y: y + lift, z, s, sy, ry, rx: U.rand(-0.18, 0.18) });
-      } else if (roll < 0.505) {
+      } else if (roll < 0.165) {
         // leafy bush: a couple of blobs, solid enough to walk around
-        const s = U.rand(0.55, 1.35);
+        const s = U.rand(0.45, 0.8);
         this.addCollider(x, z, s * 0.72, s * 1.1);
         bushes.push({ x, y: y + s * 0.55, z, s: s * 0.95, sy: s * 0.75, ry });
         bushes.push({ x: x + U.rand(-0.4, 0.4) * s, y: y + s * 0.95, z: z + U.rand(-0.4, 0.4) * s,
                       s: s * 0.65, sy: s * 0.55, ry: Math.random() * U.TAU });
-      } else if (roll < 0.545) {
+      } else if (roll < 0.205) {
         const s = U.rand(0.4, 0.95);
         for (let k = 0; k < 4; k++) {
           ferns.push({ x: x + U.rand(-0.3, 0.3), y: y + s * 0.5, z: z + U.rand(-0.3, 0.3),
                        s: s * 0.22, sy: s * U.rand(1.0, 1.5), ry: Math.random() * U.TAU,
                        rx: U.rand(0.15, 0.45) });
         }
-      } else if (roll < 0.585) {
+      } else if (roll < 0.245) {
         pebbles.push({ x, y: y + 0.1, z, s: U.rand(0.12, 0.34), ry, rx: U.rand(0, 1), rz: U.rand(0, 1) });
-      } else if (roll < 0.615) {
+      } else if (roll < 0.258) {
         const s = U.rand(0.3, 0.5), sy = U.rand(2.2, 4.5);
         // a felled log is a capsule, so approximate it with three circles
         // strung along its axis rather than one fat circle
@@ -648,13 +649,15 @@ ${this._waveGLSL()}
           this.addCollider(x + ax * (sy * 0.33) * k, z + az * (sy * 0.33) * k, s * 1.15, s * 2.2);
         }
         logs.push({ x, y: y + s * 0.88, z, s, sy, ry, rz: Math.PI / 2 });   // resting on its side
-      } else if (roll < 0.73) {
+      } else if (roll < 0.30) {
         flowers.push({ x, y: y + 0.45, z, s: U.rand(0.12, 0.24), sy: U.rand(0.7, 1.3), ry });
-      } else {
-        grass.push({ x, y: y + 0.35, z, s: U.rand(0.28, 0.7), sy: U.rand(0.9, 1.9), ry });
+      } else if (roll < 0.62) {
+        grass.push({ x, y: y + 0.35, z, s: U.rand(0.28, 0.7), sy: U.rand(0.6, 1.2), ry });
       }
     }
 
+    // scenery stays greyer and darker than anything that fights or pays
+    const quiet = (hex, k = 0.38) => { const c = new THREE.Color(hex), g = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; return c.lerp(new THREE.Color(g, g, g), k).multiplyScalar(0.92).getHex(); }, std = (hex, o) => GFX.standard(quiet(hex), o);
     const bark = { surface: 'bark', surfaceOpts: { size: 256, scale: 5, octaves: 4, contrast: 1.5,
                      streak: 0.85, color: 0xffffff, dark: 0x6a6a6a, tintAmount: 0.75, bump: 3.6 },
                    repeat: 3, bumpScale: 1.4 };
@@ -662,32 +665,32 @@ ${this._waveGLSL()}
                       color: 0xffffff, dark: 0x757575, tintAmount: 0.7, bump: 3.0 },
                     repeat: 1.6, bumpScale: 1.25 };
 
-    const trunkMat = GFX.standard(0x4e3b2a, Object.assign({ roughness: 0.98, flatShading: false }, bark));
+    const trunkMat = std(0x4e3b2a, Object.assign({ roughness: 0.98, flatShading: false }, bark));
     // three distinctly different greens, not three shades of the same one
-    const leafA = GFX.wind(GFX.standard(0x2f4a24, { roughness: 0.95 }), 0.055);
-    const leafB = GFX.wind(GFX.standard(0x53682f, { roughness: 0.95 }), 0.055);
-    const leafC = GFX.wind(GFX.standard(0x6d7b3a, { roughness: 0.95 }), 0.055);
+    const leafA = GFX.wind(std(0x2f4a24, { roughness: 0.95 }), 0.055);
+    const leafB = GFX.wind(std(0x53682f, { roughness: 0.95 }), 0.055);
+    const leafC = GFX.wind(std(0x6d7b3a, { roughness: 0.95 }), 0.055);
     // faceted, not smooth: rounded boulders read as featureless brown blobs
     const rockMats = [
-      GFX.standard(0x6b6660, Object.assign({ roughness: 0.95, flatShading: true }, stone)),
-      GFX.standard(0x4a453f, Object.assign({ roughness: 0.98, flatShading: true }, stone)),
-      GFX.standard(0x8a7f70, Object.assign({ roughness: 0.9, flatShading: true }, stone))
+      std(0x6b6660, Object.assign({ roughness: 0.95, flatShading: true }, stone)),
+      std(0x4a453f, Object.assign({ roughness: 0.98, flatShading: true }, stone)),
+      std(0x8a7f70, Object.assign({ roughness: 0.9, flatShading: true }, stone))
     ];
     const rockMat = rockMats[0];
-    const stemMat = GFX.standard(0xd6cbb4, { roughness: 0.9 });
-    const capMat = GFX.standard(0x9c4b3c, { roughness: 0.8 });
-    const crystalMat = GFX.standard(0x7fa8b8, { emissive: 0x1d3d4a, roughness: 0.25, metalness: 0.15 });
-    const logMat = GFX.standard(0x4a3826, Object.assign({ roughness: 0.98, flatShading: false }, bark));
-    const grassMat = GFX.wind(GFX.standard(0x62703c, { roughness: 1 }), 0.16, 2.1);
-    const reedMat = GFX.wind(GFX.standard(0x77794a, { roughness: 1 }), 0.2, 1.7);
+    const stemMat = std(0xd6cbb4, { roughness: 0.9 });
+    const capMat = std(0x86705f, { roughness: 0.8 });
+    const crystalMat = std(0x7c868e, { roughness: 0.6 });
+    const logMat = std(0x4a3826, Object.assign({ roughness: 0.98, flatShading: false }, bark));
+    const grassMat = GFX.wind(std(0x62703c, { roughness: 1 }), 0.16, 2.1);
+    const reedMat = GFX.wind(std(0x77794a, { roughness: 1 }), 0.2, 1.7);
     const flowerMats = [
-      GFX.wind(GFX.standard(0xc9b24f, { roughness: 0.9 }), 0.2, 2.3),
-      GFX.wind(GFX.standard(0xb06a7e, { roughness: 0.9 }), 0.2, 2.3),
-      GFX.wind(GFX.standard(0x8a7fb0, { roughness: 0.9 }), 0.2, 2.3)
+      GFX.wind(std(0xc9b24f, { roughness: 0.9 }), 0.2, 2.3),
+      GFX.wind(std(0xb06a7e, { roughness: 0.9 }), 0.2, 2.3),
+      GFX.wind(std(0x8a7fb0, { roughness: 0.9 }), 0.2, 2.3)
     ];
 
-    const bushMat = GFX.wind(GFX.standard(0x3a4a2c, { roughness: 0.97 }), 0.05, 1.6);
-    const fernMat = GFX.wind(GFX.standard(0x4a5c33, { roughness: 0.97 }), 0.13, 2.0);
+    const bushMat = GFX.wind(std(0x3a4a2c, { roughness: 0.97 }), 0.05, 1.6);
+    const fernMat = GFX.wind(std(0x4a5c33, { roughness: 0.97 }), 0.13, 2.0);
 
     this._addInstanced(new THREE.CylinderGeometry(1, 1.3, 1, 8), trunkMat, trunks, { tint: 0.3 });
     this._addInstanced(new THREE.ConeGeometry(1, 1, 8), leafA, canopyA, { tint: 0.3 });

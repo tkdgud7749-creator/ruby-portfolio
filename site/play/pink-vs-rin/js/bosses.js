@@ -117,12 +117,17 @@ const Bosses = {
   // ---------- things in the air ----------
   shot(e, make, a, o) {
     const mesh = make(); mesh.scale.setScalar(o.scale || 1.6);
-    mesh.position.set(e.pos.x + Math.sin(a) * 1.4, e.pos.y + (o.y || 1.6), e.pos.z + Math.cos(a) * 1.4); mesh.rotation.y = a; Weapons.scene.add(mesh);
+    mesh.position.set(e.pos.x + Math.sin(a) * 1.4, e.pos.y + (o.y || 1.6), e.pos.z + Math.cos(a) * 1.4); mesh.rotation.y = a; Weapons.scene.add(mesh); this._danger(mesh, (o.r || 1.1) / (o.scale || 1.6));
     this.shots.push(Object.assign({ mesh, e, vx: Math.sin(a) * o.speed, vz: Math.cos(a) * o.speed, r: 1.1, life: 1.5, dmg: e.dmg }, o));
+  },
+  // everything thrown at the player wears a red shell, so it never looks like loot
+  _danger(mesh, r) {
+    const d = this._shell || (this._shell = { geo: new THREE.IcosahedronGeometry(1, 2), mat: new THREE.MeshBasicMaterial({ color: GFX.col(0xff2418).multiplyScalar(1.5), transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false }) });
+    const m = new THREE.Mesh(d.geo, d.mat); m.scale.setScalar(r * 1.05); mesh.add(m);
   },
   // purely for the eye: an object flies in an arc and arrives with its warning
   arc(e, make, x, z, dur, scale = 1.5) {
-    const mesh = make(), from = V3(e.pos.x, e.pos.y + 3, e.pos.z), y1 = this.ground(x, z); mesh.scale.setScalar(scale); Weapons.scene.add(mesh);
+    const mesh = make(), from = V3(e.pos.x, e.pos.y + 3, e.pos.z), y1 = this.ground(x, z); mesh.scale.setScalar(scale); Weapons.scene.add(mesh); this._danger(mesh, 0.75);
     this.props.push({ mesh, t: 0, dur, fn: (k, m) => { m.position.set(U.lerp(from.x, x, k), U.lerp(from.y, y1 + 0.3, k) + Math.sin(k * Math.PI) * 6, U.lerp(from.z, z, k)); m.rotation.x += 0.16; m.rotation.z += 0.08; } });
   },
   hold(make, dur, fn, scale = 1) { const mesh = make(); mesh.scale.setScalar(scale); fn(0, mesh); Weapons.scene.add(mesh); this.props.push({ mesh, t: 0, dur, fn }); },

@@ -21,7 +21,7 @@ const UI = {
       rerollBtn: id('rerollbtn'), rerolls: id('rerolls'),
       chars: id('chars'), kit: id('kit'), diffs: id('diffs'), playbtn: id('playbtn'),
       statlist: id('statlist'), goStats: id('go-stats'), goTitle: id('go-title'),
-      bestline: id('bestline')
+      bestline: id('bestline'), skinbtn: id('skinbtn'), coins: id('coins'), goCoins: id('go-coins')
     };
 
     this._buildCharPicker(); this._buildKit(Game.selectedChar); this._buildDiffs();
@@ -41,7 +41,35 @@ const UI = {
     document.getElementById('againbtn').onclick = () => Game.toMenuFromGameOver();
     this.el.rerollBtn.onclick = () => Game.reroll();
 
-    this.showBest();
+    this.el.skinbtn.onclick = () => { SFX.resume(); SFX.tone(700, 0.06, 'square', 0.12); this.shop = !this.shop; this.tryOn = null; this._buildKit(Game.selectedChar); this._dress(); };
+
+    this.showBest(); this.showCoins();
+    this.el.viewbtn = id('viewbtn'); this.el.viewbtn.onclick = () => { this.el.viewbtn.blur(); if (Game.state === 'playing') Game.setView(!Game.camFixed); }; this.syncView();
+  },
+  syncView() { const b = this.el.viewbtn; b.classList.toggle('free', !Game.camFixed); b.lastChild.textContent = Game.camFixed ? '시야 고정' : '시야 자유'; document.body.classList.toggle('fixview', Game.camFixed); },
+
+  shop: false, tryOn: null,      // shop: the sheet on the right shows skins; tryOn: skin worn only as a preview
+  showCoins() { this.el.menu.classList.toggle('shop', this.shop); this.el.coins.textContent = Wallet.coins.toLocaleString('ko-KR'); this.el.skinbtn.classList.toggle('sel', this.shop); },
+
+  // put the chosen skin on the hero standing in the menu
+  _dress() { const id = CHARACTERS[Game.selectedChar].id; if (Game.state === 'menu' && Player.hero && Player.char.id === id) Player.hero.wear(Skins.get(id, this.tryOn || Wallet.worn(id))); },
+
+  _buildShop(c) {
+    const worn = Wallet.worn(c.id), on = this.tryOn || worn, pick = Skins.get(c.id, on), have = Wallet.coins, own = Wallet.owns(c.id, on), lack = pick.price - have;
+    this.el.kit.innerHTML = `<div class="kh"><b>${c.name}</b><em>스킨</em><button type="button" class="back">능력 보기</button></div>
+      <div class="skins">${Skins.of(c.id).map(s => `<button type="button" class="skin${s.id === on ? ' sel' : ''}" data-s="${s.id}"><span class="dots">${s.dots.map(d => `<i style="background:${d}"></i>`).join('')}</span><b>${s.name}</b><small>${s.id === worn ? '입는 중' : Wallet.owns(c.id, s.id) ? '있음' : '◉ ' + s.price.toLocaleString('ko-KR')}</small></button>`).join('')}</div>
+      <button type="button" class="buy${own ? ' done' : lack > 0 ? ' lack' : ''}">${own ? '입었어요' : lack > 0 ? `코인 ${lack.toLocaleString('ko-KR')}개 더 필요해요` : `◉ ${pick.price.toLocaleString('ko-KR')}에 사서 입기`}</button>
+      <p class="note">1초 버틸 때마다 코인 1개. 코인과 스킨은 지금 쓰는 브라우저에만 저장돼요. ${/iPhone|iPad/.test(navigator.userAgent) && !TouchCtl.isApp() ? '아이폰은 7일 동안 안 열면 지워질 수 있어요.' : '방문 기록을 지우면 사라져요.'}</p>`;
+    this.el.kit.querySelector('.back').onclick = () => this.el.skinbtn.onclick();
+    this.el.kit.querySelectorAll('.skin').forEach(b => b.onclick = () => {
+      SFX.resume(); SFX.tone(760, 0.05, 'square', 0.1); const s = b.dataset.s;
+      if (Wallet.owns(c.id, s)) { Wallet.wear(c.id, s); this.tryOn = null; } else this.tryOn = s;
+      this._buildKit(Game.selectedChar); this._dress();
+    });
+    this.el.kit.querySelector('.buy').onclick = () => {
+      if (own || !Wallet.buy(c.id, on)) return this._buildKit(Game.selectedChar);
+      SFX.chest(); this.tryOn = null; this._buildKit(Game.selectedChar); this._dress();
+    };
   },
 
   syncQuality() {
@@ -74,7 +102,8 @@ const UI = {
 
   _buildKit(i) {
     const c = CHARACTERS[i], bar = (n, v) => `<div class="bar"><span>${n}</span><i>${'<b></b>'.repeat(v)}${'<u></u>'.repeat(5 - v)}</i></div>`;
-    this.el.kit.className = c.team;
+    this.el.kit.className = c.team; this.showCoins();
+    if (this.shop) return this._buildShop(c);
     this.el.kit.innerHTML = `<div class="kh"><b>${c.name}</b><em>${c.role}</em><span class="hd">다루기 ${['쉬움', '보통', '어려움'][c.hard - 1]}</span></div><p>${c.tip}</p>
       <div class="bars">${bar('체력', c.bars[0])}${bar('속도', c.bars[1])}${bar('한 방', c.bars[2])}${bar('거리', c.bars[3])}</div>
       <div class="kt">기본 공격</div>${this._skillRow(WEAPONS[c.kit[0]])}
@@ -92,6 +121,7 @@ const UI = {
   markDiff(id) { this.el.diffs.querySelectorAll('.diff').forEach(n => n.classList.toggle('sel', n.dataset.d === id)); this.showBest(); },
 
   markChar(i, loading) {
+    this.tryOn = null;
     this._buildKit(i);
     this.el.chars.querySelectorAll('.char').forEach(n => { n.classList.toggle('sel', +n.dataset.i === i); n.classList.toggle('load', loading && +n.dataset.i === i); });
   },
@@ -128,7 +158,7 @@ const UI = {
     this.el.lvl.textContent = 'LV ' + p.level;
     this.el.clock.textContent = U.fmtTime(Game.time);
     this.el.kills.textContent = '☠ ' + p.kills;
-    this.el.gold.textContent = '◉ ' + p.gold;
+    this.el.gold.textContent = '◉ ' + Wallet.run().all;
     this.el.wave.textContent = Game.diff.name + ' · ' + U.fmtTime(Math.max(0, Game.RUN_LENGTH - Game.time)) + ' 남음';
 
     const dashPct = p.dashStock > 0
@@ -212,8 +242,9 @@ const UI = {
       `버틴 시간 <b>${U.fmtTime(Game.time)}</b><br>` +
       `레벨 <b>${Player.level}</b><br>` +
       `쓰러뜨린 수 <b>${Player.kills}</b><br>` +
-      `금화 <b>${Player.gold}</b><br>` +
       `준 데미지 <b>${U.fmtNum(Player.damageDealt)}</b>`;
+    const r = Wallet.run();
+    this.el.goCoins.innerHTML = `<b>◉ +${r.all.toLocaleString('ko-KR')}</b><small>버틴 시간 ${r.time} · 주운 코인 ${r.found}${r.win ? ' · 승리 ' + r.win : ''}${r.bonus ? ' · ' + Game.diff.name + ' 보너스 ' + r.bonus : ''}</small><small>모은 코인 ◉ ${Wallet.coins.toLocaleString('ko-KR')}</small>`;
     this.el.gameover.classList.remove('hidden');
     this.el.hud.classList.add('hidden');
   }

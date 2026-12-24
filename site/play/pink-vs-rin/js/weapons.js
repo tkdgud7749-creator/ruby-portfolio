@@ -116,20 +116,14 @@ const Weapons = {
   },
 
   // ---------- enemy fire ----------
+  get SHOT() { return this._shot || (this._shot = { geo: new THREE.IcosahedronGeometry(0.52, 1), mat: GFX.glow(0xff1206, 1.25) }); },
   enemyShot(from, toPos) {
-    const mesh = this._meshFor('eshot', () => new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 8, 6), GFX.glow(0x8dff6b, 2.2)
-    ));
-    mesh.position.set(from.pos.x, from.pos.y + 1.2, from.pos.z);
-    const dx = toPos.x - from.pos.x, dy = (toPos.y + 1.2) - (from.pos.y + 1.2), dz = toPos.z - from.pos.z;
-    const d = Math.hypot(dx, dy, dz) || 1;
-    const speed = 13;
-    this.enemyShots.push({
-      mesh, poolKey: 'eshot',
-      vel: new THREE.Vector3(dx / d * speed, dy / d * speed, dz / d * speed),
-      dmg: from.dmg * 0.7,
-      life: 3
-    });
+    // thrown in an arc at where the player is heading; a red circle shows the spot until it lands
+    const at = this._lob || (this._lob = new THREE.Vector3()), lead = U.rand(0.1, 0.55);
+    at.set(toPos.x + Player.vel.x * lead, 0, toPos.z + Player.vel.z * lead); World.confine(at, 3);
+    const x = at.x, z = at.z, fx = from.pos.x, fz = from.pos.z, y0 = from.pos.y + 1.4, y1 = Bosses.ground(x, z) + 0.3, t = U.clamp(Math.hypot(x - fx, z - fz) / 13, 0.85, 1.4);
+    Bosses.hold(() => new THREE.Mesh(this.SHOT.geo, this.SHOT.mat), t, (k, m) => { m.position.set(U.lerp(fx, x, k), U.lerp(y0, y1, k) + Math.sin(k * Math.PI) * 4.2, U.lerp(fz, z, k)); if (k > 0 && U.chance(0.4)) FX.trail(m.position, 0xff4030, 0.34, 0.28); });
+    Bosses.warn({ x, z, r: 1.7 }, t, { dmg: from.dmg * 0.85, land: () => FX.burst(at.set(x, y1, z), 0xff4030, 8, { speed: 7, size: 0.24, life: 0.35 }) });
     SFX.shoot();
   },
 

@@ -296,3 +296,37 @@ body.touch .overlay:not(#menu):not(#loading){padding:calc(10px + var(--st)) calc
   body.touch #btn-dash{width:84px;height:84px}body.touch #btn-jump{width:66px;height:66px}
 }
 @media (max-height:310px) and (orientation:landscape){#kit{padding:8px 11px;width:min(280px,40vw)}#kit p,#kit .bars+.kt{display:none}#kit .sk{padding:1px 0}#kit .sk small{font-size:10.5px;line-height:1.3;letter-spacing:-.3px}#menu{gap:5px}}
+/* ===== coins and skins ===== */
+#skinbtn{font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:0 17px;min-height:46px;align-self:stretch;white-space:nowrap;cursor:pointer}
+#skinbtn b{margin-left:7px;color:var(--gold)}#skinbtn i,#go-coins i{font-style:normal}#skinbtn:hover,#skinbtn.sel{border-color:var(--gold)}
+#kit .back{margin-left:auto;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:99px;padding:7px 13px;cursor:pointer}
+.skins{display:grid;gap:7px;margin:12px 0}
+.skin{display:flex;align-items:center;gap:11px;font:inherit;color:#fff;text-align:left;background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:12px;padding:8px 12px;min-height:44px;cursor:pointer}
+.skin:hover{background:rgba(255,255,255,.13)}.skin.sel{border-color:rgb(var(--c));background:rgba(var(--c),.18)}
+.skin .dots{display:flex}.skin .dots i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.75);margin-right:-7px}
+.skin b{font-size:15px;margin-left:7px}.skin small{margin-left:auto;font-size:13px;font-weight:700;opacity:.85}
+.buy{display:block;width:100%;font:inherit;font-size:16px;font-weight:900;color:#1a1020;background:var(--gold);border:0;border-radius:12px;padding:12px;min-height:44px;cursor:pointer}
+.buy.lack,.buy.done{background:rgba(255,255,255,.12);color:rgba(255,255,255,.75);cursor:default}
+#kit .note{margin:9px 0 0;font-size:11px;opacity:.65}
+#go-coins{display:flex;flex-direction:column;align-items:center;gap:3px}#go-coins b{font-size:30px;color:var(--gold)}#go-coins small{font-size:13px;font-weight:600;opacity:.8}
+@media (max-width:760px) and (orientation:portrait){
+  #skinbtn{font-size:13px;padding:0 11px}.skins{grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}
+  .skin{flex-direction:column;justify-content:center;gap:3px;padding:6px 1px;text-align:center}.skin b{font-size:12px;margin:0;white-space:nowrap}.skin small{margin:0;font-size:11px;white-space:nowrap}.skin .dots i{width:14px;height:14px;margin:0 -2px}
+  .buy{font-size:14px;padding:9px}#kit .note{display:block;margin:6px 0 0;font-size:10.5px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  #skinbtn{font-size:13px;padding:0 11px;min-height:36px}#fsbtn{font-size:12px;padding:6px 10px;min-height:36px}.startrow{gap:8px}
+  .skins{gap:4px;margin:6px 0}.skin{min-height:0;padding:4px 10px}.skin b{font-size:13px}.skin small{font-size:12px}.skin .dots i{width:16px;height:16px}
+  .buy{font-size:13px;padding:7px;min-height:0}#kit .back{padding:5px 11px;font-size:11px}#kit .note{display:block;margin:5px 0 0;font-size:10px;line-height:1.35}
+  #go-coins b{font-size:22px;line-height:1.1}#go-coins small{font-size:12px}#gameover{gap:6px}
+}
+@media (max-height:310px) and (orientation:landscape){.skins{gap:3px;margin:4px 0}.skin{padding:2px 10px}.buy{padding:5px}#kit .note{display:block;margin:4px 0 0;line-height:1.25}#kit .back{padding:3px 11px}}
+@media (max-width:760px) and (orientation:portrait){#menu.shop #charpick{display:none}}      /* let the hero be seen while choosing a skin */
+/* ===== view lock ===== */
+#viewbtn{position:absolute;z-index:6;top:58px;right:18px;display:flex;align-items:center;gap:7px;font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.55);border:3px solid #000;border-radius:99px;padding:0 14px 0 11px;height:40px;white-space:nowrap;cursor:pointer}
+#viewbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}#viewbtn rect{fill:currentColor;stroke:none}
+#viewbtn .open,#viewbtn.free .shut{display:none}#viewbtn.free .open{display:inline}#viewbtn.free{color:var(--gold)}
+#hud.hidden~#viewbtn,body:has(.overlay:not(.hidden)) #viewbtn{display:none}
+body.fixview #crosshair{display:none}
+body.touch #viewbtn{top:calc(58px + var(--st));right:calc(max(14px,var(--sr)) + 54px);height:44px;font-size:13px;border-width:2px}
+@media (max-width:760px) and (orientation:portrait){body.touch #viewbtn{top:calc(76px + var(--st));right:62px;height:40px;font-size:12px;padding:0 11px 0 8px}#bosswrap{top:calc(124px + var(--st));width:calc(100% - 24px)}#toasts{top:calc(182px + var(--st))}}

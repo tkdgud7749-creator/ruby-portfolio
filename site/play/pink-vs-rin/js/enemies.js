@@ -4,13 +4,13 @@
 'use strict';
 
 const ENEMY_TYPES = {
-  grunt:  { name: 'Bonkling',  hp: 12,  speed: 3.0, dmg: 6,  radius: 0.62, xp: 1, scale: 1.0, color: 0x6b4f96, weight: 100, minute: 0 },
-  runner: { name: 'Zoomling',  hp: 8,   speed: 5.4, dmg: 5,  radius: 0.5,  xp: 1, scale: 0.85, color: 0xa63f61, weight: 55,  minute: 1 },
-  bat:    { name: 'Flapper',   hp: 10,  speed: 4.5, dmg: 6,  radius: 0.5,  xp: 2, scale: 0.8,  color: 0x4a8ba8, weight: 45,  minute: 2, fly: true },
-  tank:   { name: 'Chunker',   hp: 60,  speed: 2.0, dmg: 16, radius: 1.05, xp: 4, scale: 1.6,  color: 0x6a6672, weight: 30,  minute: 3 },
-  bomber: { name: 'Poppy',     hp: 22,  speed: 3.4, dmg: 10, radius: 0.75, xp: 3, scale: 1.1,  color: 0xb26a35, weight: 26,  minute: 4, explodes: true },
-  shooter:{ name: 'Spitter',   hp: 26,  speed: 2.4, dmg: 9,  radius: 0.7,  xp: 3, scale: 1.0,  color: 0x5c8f63, weight: 24,  minute: 5, ranged: true },
-  brute:  { name: 'Megachunk', hp: 140, speed: 2.6, dmg: 22, radius: 1.35, xp: 8, scale: 2.1,  color: 0x963434, weight: 16,  minute: 7 }
+  grunt:  { name: 'Bonkling',  hp: 12,  speed: 3.0, dmg: 6,  radius: 0.62, xp: 1, scale: 1.0, color: 0x9a5cff, weight: 100, minute: 0 },
+  runner: { name: 'Zoomling',  hp: 8,   speed: 5.4, dmg: 5,  radius: 0.5,  xp: 1, scale: 0.85, color: 0xff5c9e, weight: 55,  minute: 1 },
+  bat:    { name: 'Flapper',   hp: 10,  speed: 4.5, dmg: 6,  radius: 0.5,  xp: 2, scale: 0.8,  color: 0xe6dcff, weight: 45,  minute: 2, fly: true },
+  tank:   { name: 'Chunker',   hp: 60,  speed: 2.0, dmg: 16, radius: 1.05, xp: 4, scale: 1.6,  color: 0x8a94ff, weight: 30,  minute: 3 },
+  bomber: { name: 'Poppy',     hp: 22,  speed: 3.4, dmg: 10, radius: 0.75, xp: 3, scale: 1.1,  color: 0xff8a26, weight: 26,  minute: 4, explodes: true },
+  shooter:{ name: 'Spitter',   hp: 26,  speed: 2.4, dmg: 9,  radius: 0.7,  xp: 3, scale: 1.0,  color: 0xd6f23c, weight: 24,  minute: 5, ranged: true },
+  brute:  { name: 'Megachunk', hp: 140, speed: 2.6, dmg: 22, radius: 1.35, xp: 8, scale: 2.1,  color: 0xf0382e, weight: 16,  minute: 7 }
 };
 
 // one run lasts ten minutes; these three numbers decide how hard it is
@@ -56,6 +56,7 @@ const Enemies = {
   },
 
   // ---------- meshes ----------
+  get RIM() { return this._rim || (this._rim = { geo: new THREE.BoxGeometry(1.17, 1.17, 1.07), mat: new THREE.MeshBasicMaterial({ color: GFX.col(0xfff4e0), side: THREE.BackSide, fog: false }) }); },
   _buildMesh(typeId, def) {
     const g = new THREE.Group();
     const mat = (c) => GFX.mat(c);
@@ -74,7 +75,9 @@ const Enemies = {
     eyeR.position.set(0.24, 0.92, 0.48);
     const pupL = box(0.1, 0.12, 0.06, 0x140f1f, -0.24, 0.9, 0.54);
     const pupR = box(0.1, 0.12, 0.06, 0x140f1f, 0.24, 0.9, 0.54);
-    g.add(body, eyeL, eyeR, pupL, pupR);
+    // a pale rim around the body lifts it off the scenery
+    const rim = new THREE.Mesh(this.RIM.geo, this.RIM.mat); rim.position.copy(body.position);
+    g.add(rim, body, eyeL, eyeR, pupL, pupR);
 
     const legL = box(0.24, 0.42, 0.24, dark, -0.28, 0.22, 0);
     const legR = box(0.24, 0.42, 0.24, dark, 0.28, 0.22, 0);
@@ -213,8 +216,8 @@ const Enemies = {
     // ---- trash ----
     // hordeScale keeps weaker devices from drowning without changing the curve
     const hs = GFX.q.hordeScale || 1;
-    const D = Game.diff, rate = (1.15 + minute * 0.72 + Math.pow(minute, 1.7) * 0.07) * D.rate * hs * (this.boss ? 0.7 : 1);      // fewer extras while a boss is out
-    const cap = Math.min(240, 40 + minute * 22) * hs;
+    const D = Game.diff, rate = (2.3 + minute * 0.68 + Math.pow(minute, 1.7) * 0.07) * D.rate * Math.sqrt(hs) * (this.boss ? 0.7 : 1);      // fewer extras while a boss is out
+    const cap = Math.min(240, 60 + minute * 20) * hs;
     this.spawnTimer += dt * rate;
 
     this.eliteChance = U.clamp((minute - 2.5) * 0.024, 0, 0.28);
@@ -239,14 +242,14 @@ const Enemies = {
       // a third of the horde arrives in front of you rather than all around,
       // so kiting in a straight line no longer trivially outruns everything
       const p = (t > 60 && U.chance(0.34))
-        ? World.aheadPoint(Player.pos, Player.aim, 24, 36)
-        : World.ringPoint(Player.pos, 26, 40);
+        ? World.aheadPoint(Player.pos, Player.aim, 17, 25)
+        : World.ringPoint(Player.pos, 17, 27);
       this.spawnAt(choice.id, p, { elite: U.chance(this.eliteChance) });
     }
 
     // ---- occasional pack of runners ----
     if (t > 45 && U.chance(dt * 0.09)) {
-      const center = World.ringPoint(Player.pos, 26, 34);
+      const center = World.ringPoint(Player.pos, 20, 27);
       const n = U.randInt(7, 14);
       for (let i = 0; i < n; i++) {
         const p = new THREE.Vector3(center.x + U.rand(-4, 4), 0, center.z + U.rand(-4, 4));
@@ -580,14 +583,17 @@ const Loot = {
   GEO: null,
   MATS: null,
 
+  // rewards are small and blue, gold or green; red is kept for things that hurt
+  _cross() { const s = new THREE.Shape(), a = 0.13, b = 0.38; [[-a, b], [a, b], [a, a], [b, a], [b, -a], [a, -a], [a, -b], [-a, -b], [-a, -a], [-b, -a], [-b, a], [-a, a]].forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); return new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false }).translate(0, 0, -0.1); },
+
   init(scene) {
     this.scene = scene;
     this.clear();
     if (!this.GEO) {
       this.GEO = {
-        gem: new THREE.OctahedronGeometry(0.34, 0),
+        gem: new THREE.OctahedronGeometry(0.29, 0),
         coin: new THREE.CylinderGeometry(0.3, 0.3, 0.08, 10),
-        heart: new THREE.BoxGeometry(0.5, 0.5, 0.5),
+        heart: this._cross(),
         chest: new THREE.BoxGeometry(0.8, 0.6, 0.6)
       };
       const lit = (c, e, boost) => {
@@ -597,10 +603,10 @@ const Loot = {
       };
       this.MATS = {
         gem1: lit(0x3dd6ff, 0x2a9fd0),
-        gem2: lit(0xb6ff3d, 0x74c41f),
-        gem3: lit(0xff3d7f, 0xd01f5c),
+        gem2: lit(0x3d8bff, 0x2a62e0),
+        gem3: lit(0x8fe8ff, 0x5fc8ff, 3),
         coin: lit(0xffd23d, 0xd8a01a, 2.6),
-        heart: lit(0xff5570, 0xd41f42, 2.4),
+        heart: lit(0x5dff8a, 0x1fc458, 2.2),
         chest: lit(0xffd23d, 0xc98f10, 2.0)
       };
     }

@@ -116,7 +116,7 @@ const Player = {
   },
 
   _buildMesh() {
-    this.hero = Heroes.create(this.char.id, this.char.size);
+    this.hero = Heroes.create(this.char.id, this.char.size, Wallet.worn(this.char.id));
     this.strikeT = 0; this.slowT = 0;
     return this.hero.group;
   },

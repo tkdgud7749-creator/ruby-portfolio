@@ -87,7 +87,7 @@ const TouchCtl = {
     // the menu's control hint is keyboard-centric; swap it for thumbs
     const hint = document.querySelector('#menu .controls');
     if (hint) {
-      hint.innerHTML = '왼쪽 화면을 밀면 이동 · 오른쪽 화면을 밀면 시점<br><span class="dim">공격은 자동. 빨간 바닥은 피하고, 노란 바닥은 점프로도 넘는다.</span>';
+      hint.innerHTML = '왼쪽 화면을 밀면 이동 · 자물쇠를 풀면 오른쪽 화면으로 시점<br><span class="dim">공격은 자동. 빨간 바닥은 피하고, 노란 바닥은 점프로도 넘는다.</span>';
     }
 
   },
@@ -106,7 +106,7 @@ const TouchCtl = {
         this.axis.x = 0; this.axis.y = 0;
         this._placeStick(t.clientX, t.clientY, 0, 0);
         this.el.stick.classList.remove('hidden');
-      } else if (this.lookId === null) {
+      } else if (this.lookId === null && !Game.camFixed) {
         this.lookId = t.identifier;
         this.lookLast.x = t.clientX; this.lookLast.y = t.clientY;
       }

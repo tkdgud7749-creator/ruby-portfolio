@@ -60,11 +60,12 @@ const Heroes = {
     return { scene: g.scene, clips };
   },
 
-  create(id, size = 1) { return new Hero(this.cache[id], size, id === 'gun'); }
+  create(id, size = 1, skin) { const h = new Hero(this.cache[id], size, id === 'gun', Skins.uniforms(id)); if (skin) h.wear(Skins.get(id, skin)); return h; }
 };
 
 class Hero {
-  constructor(src, size, brownToBlack) {
+  constructor(src, size, brownToBlack, skin) {
+    this.skin = skin;
     this.group = new THREE.Group();
     const m = THREE.SkeletonUtils.clone(src.scene);
     m.scale.setScalar(HERO_HEIGHT * size / 0.98);
@@ -82,11 +83,18 @@ class Hero {
         o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0.16, 0.16, 0.16);
         if (o.material.map) o.material.map.anisotropy = 8;
         // the warm sun turns black hair and black uniforms brown: pull near-black greys back to a cool black
-        o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        o.material.onBeforeCompile = sh => {
+          Object.assign(sh.uniforms, skin);
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + Skins.VERT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + Skins.VERT[1]);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + Skins.HEAD)
+            .replace('#include <emissivemap_fragment>', 'vec3 glow0 = totalEmissiveRadiance;\n#include <emissivemap_fragment>\nif (sOn > 0.5) totalEmissiveRadiance = glow0 * diffuseColor.rgb;')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 own = diffuseColor.rgb;
           { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
             float k = (1.0 - smoothstep(0.03, 0.14, mx)) * (1.0 - smoothstep(0.35, 0.62, (mx - mn) / max(mx, 0.001)));
             ${brownToBlack ? 'if (c.g >= c.b * 0.92) k = 1.0 - smoothstep(0.05, 0.16, mx);' : ''}
-            diffuseColor.rgb = mix(c, mx * vec3(0.34, 0.44, 0.72), k); }`); };
+            diffuseColor.rgb = mix(c, mx * vec3(0.34, 0.44, 0.72), k); }
+          ${Skins.FRAG}`); };
         o.material.customProgramCacheKey = () => 'hero' + !!brownToBlack;
         this.mats.push(o.material);
       }
@@ -133,6 +141,8 @@ class Hero {
     this.busy.L -= dt; this.busy.U -= dt;
     this.mixer.update(dt);
   }
+
+  wear(skin) { Skins.paint(this.skin, skin.pal); }
 
   where(bone, out) { return this.bones[bone].getWorldPosition(out); }
 
@@ -204,6 +214,7 @@ const Combo = {
 /* ---------- scenery between the camera and the hero dissolves ---------- */
 const SeeThrough = {
   u: { value: new THREE.Vector4(0, 0, 0, 1) },      // hero on screen: x px, y px, view depth, radius px
+  low: { value: new THREE.Vector2(0, 0) },         // height of the hero's feet, 1 while the view is fixed
   _p: new THREE.Vector3(),
 
   attach(scene) {
@@ -215,13 +226,16 @@ const SeeThrough = {
         const prev = m.onBeforeCompile;
         m.onBeforeCompile = (s, r) => {
           prev.call(m, s, r);
-          s.uniforms.uHero = this.u;
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHero;')
+          s.uniforms.uHero = this.u; s.uniforms.uLow = this.low;
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTall;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvTall = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHero; uniform vec2 uLow; varying float vTall;')
             .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             {
               float vd = 1.0 / gl_FragCoord.w;
               vec2 dd = (gl_FragCoord.xy - uHero.xy) / uHero.w; dd.y *= 0.8;
-              float open = (1.0 - smoothstep(0.55, 1.0, length(dd))) * smoothstep(0.6, 1.6, uHero.z - vd);
+              float open = (1.0 - smoothstep(0.6, 1.0, length(dd))) * smoothstep(0.6, 1.6, uHero.z - vd);
+              open = max(open, uLow.y * 0.8 * smoothstep(1.0, 2.2, vTall - uLow.x) * smoothstep(0.5, 3.0, uHero.z - vd));      // tall things nearer than the hero hide the crowd
               float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
               if (n < open) discard;
             }`);
@@ -233,9 +247,10 @@ const SeeThrough = {
   },
 
   update(cam, w, h) {
+    this.low.value.set(Player.pos.y, Game.camFixed && Game.state !== 'menu' ? 1 : 0);
     const p = this._p.copy(Player.pos); p.y += 1.5;
     p.applyMatrix4(cam.matrixWorldInverse);
     const depth = -p.z, f = h / 2 / Math.tan(cam.fov * Math.PI / 360);
-    this.u.value.set(w / 2 + p.x * f / depth, h / 2 + p.y * f / depth, depth, Math.max(40, 3.3 * f / depth));
+    this.u.value.set(w / 2 + p.x * f / depth, h / 2 + p.y * f / depth, depth, Math.max(40, (Game.camFixed ? 6.4 : 3.6) * f / depth));
   }
 };
