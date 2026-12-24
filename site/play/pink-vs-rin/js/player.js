@@ -331,6 +331,7 @@ const Player = {
     // ---- hero animation ----
     const h = this.hero;
     if (this.onGround) h.base(speedNow > 0.8 ? 'run' : 'idle', 0.12, speedNow > 0.8 ? U.clamp(speedNow / 5.6, 0.7, 1.9) : 1);
+    if (this.onGround && speedNow > 0.8 && (this.stepD = (this.stepD || 0) + speedNow * dt) > 2.7) { this.stepD = 0; SFX.foot(); }
     this.strikeT -= dt;
     if (this.strikeT > 0 && this.dashTime <= 0) this.facing = U.approachAngle(this.facing, this.strikeAim, 1 - Math.pow(0.00000001, dt));
     if (this.spinT > 0) { this.spinT -= dt; this.facing += dt * U.TAU / 0.45; }

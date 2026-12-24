@@ -162,7 +162,7 @@ const Game = {
         if (this.state === 'playing' || this.state === 'paused') this.togglePause();
       }
       if (k === 'v' && this.state === 'playing') this.setView(!this.camFixed);
-      if (k === 'm') { SFX.muted = !SFX.muted; UI.toast(SFX.muted ? '소리 끔' : '소리 켬', '#3dd6ff'); }
+      if (k === 'm') UI.toast(Sound.toggle() ? '소리 켬' : '소리 끔', '#3dd6ff');
       if (k === 'enter' && this.state === 'menu') this.start();
       if (k === 'r' && this.state === 'levelup') this.reroll();
       if (this.state === 'levelup' && ['1', '2', '3', '4'].includes(k)) {
@@ -452,7 +452,7 @@ const Game = {
     this._fpsN++; this._fpsT += dt;
     if (this._fpsT >= 0.5) { this.fps = this._fpsN / this._fpsT; this._fpsN = 0; this._fpsT = 0; }
 
-    World.update(dt);
+    World.update(dt); Score.update(real);
 
     if (this.state === 'playing') {
       this._readInput();

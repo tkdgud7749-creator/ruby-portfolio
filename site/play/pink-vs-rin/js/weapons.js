@@ -140,7 +140,7 @@ const Weapons = {
       if (w.cd <= 0) {
         const interval = def.cd(w.level) * Player.stats.cooldownMul / (Player.stats.attackSpeedMul * Skills.speedMul());
         w.cd = Math.max(0.05, interval);
-        def.fire(w);
+        SFX.now = def.id; const full = w.cd; def.fire(w); SFX.now = null; if (w.cd === full) SFX.skill(def.id);      // a skill that found nobody shortens its own wait and stays silent
       }
     }
 

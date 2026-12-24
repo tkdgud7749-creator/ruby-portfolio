@@ -330,3 +330,5 @@ body.touch .overlay:not(#menu):not(#loading){padding:calc(10px + var(--st)) calc
 body.fixview #crosshair{display:none}
 body.touch #viewbtn{top:calc(58px + var(--st));right:calc(max(14px,var(--sr)) + 54px);height:44px;font-size:13px;border-width:2px}
 @media (max-width:760px) and (orientation:portrait){body.touch #viewbtn{top:calc(76px + var(--st));right:62px;height:40px;font-size:12px;padding:0 11px 0 8px}#bosswrap{top:calc(124px + var(--st));width:calc(100% - 24px)}#toasts{top:calc(182px + var(--st))}}
+
+.sound{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:7px;z-index:3}.sound button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(18,8,18,.72);display:grid;place-items:center;cursor:pointer;padding:0}.sound svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.sound .cut{display:none}.sound .off svg{stroke:#9a8fa0}.sound .off .cut{display:block;stroke:#ff5570}

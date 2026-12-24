@@ -220,7 +220,7 @@ const Bosses = {
       a.face = undefined;
       if (a.gap <= 0) {
         const can = k.moves.filter(m => !(a.cds[m.name] > 0) && dist >= (m.min || 0) && dist <= m.max && (!m.when || m.when(e)));
-        if (can.length) { const m = U.weighted(can.map(m => ({ m, weight: m.w || 1 }))).m; a.cds[m.name] = m.cd * U.rand(0.85, 1.15); a.gap = k.gap * (a.phase === 2 ? 0.7 : 1); UI.bossMove(m.name); if (SFX.tone) SFX.tone(480, 0.09, 'square', 0.09, 620); m.go(e, a.phase === 2); }
+        if (can.length) { const m = U.weighted(can.map(m => ({ m, weight: m.w || 1 }))).m; a.cds[m.name] = m.cd * U.rand(0.85, 1.15); SFX.warn(); a.gap = k.gap * (a.phase === 2 ? 0.7 : 1); UI.bossMove(m.name); if (SFX.tone) SFX.tone(480, 0.09, 'square', 0.09, 620); m.go(e, a.phase === 2); }
       }
       if (a.lock <= 0) {
         a.sideT -= dt; if (a.sideT <= 0) { a.sideT = U.rand(1.2, 2.6); a.side = Math.random() < 0.5 ? -1 : 1; }
