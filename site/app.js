@@ -219,8 +219,9 @@
     sw.innerHTML = feed.channels.map((c) => `<a href="#/${encodeURIComponent(c.key)}"${c === ch ? ' aria-current="page"' : ''}>
       <span class="mini">${c.avatar ? `<img src="${esc(c.avatar)}" alt="">` : esc((c.name || '?').slice(0, 1))}</span>${esc(c.name)}</a>`).join('');
     $('#name').textContent = ch.name || '';
-    $('#tagline').textContent = ch.tagline || '';
-    document.title = `${ch.name} · ${ch.tagline || 'Portfolio'}`;
+    const tagline = (lang === 'ja' && ch.taglineJa) || ch.tagline || '';
+    $('#tagline').textContent = tagline;
+    document.title = `${ch.name} · ${tagline || 'Portfolio'}`;
     if (ch.avatar) $('#avatar').innerHTML = `<img src="${esc(ch.avatar)}" alt="">`;
     else $('#avatar').textContent = (ch.name || '?').slice(0, 1);
     $('#avatar').style.background = `hsl(${hue(ch.key)} 70% 58%)`;

@@ -129,7 +129,8 @@
       "key": "rin",
       "name": "Rin 凛",
       "aliases": ["린", "Rin", "凛"],
-      "tagline": "AI",
+      "tagline": "AI Short Films from Tokyo",
+      "taglineJa": "東京発のAIショートフィルム",
       "langs": ["en", "ja"],
       "avatar": "",
       "instagram": {
@@ -141,6 +142,12 @@
         "pageId": "61597775300559",
         "url": "https://www.facebook.com/profile.php?id=61597775300559",
         "followersManual": 10000
+      },
+      "mediaKit": {
+        "headline": "I'm Rin, an AI short-film character.",
+        "headlineJa": "AIショートフィルムの主人公、凛です。",
+        "intro": "School payback, zombie escapes and tearjerkers — short stories told in Japanese.",
+        "introJa": "学園のスカッと系、ゾンビからの脱出、泣ける話まで。日本語で届けるショートストーリーです。"
       },
       "seriesOrder": [],
       "seriesKeywords": {},

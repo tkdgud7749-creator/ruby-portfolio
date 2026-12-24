@@ -420,7 +420,7 @@ for (const ch of channels) {
     followers.push({ key: 'x', label: 'X', url: `https://x.com/${ch.x.handle}`, count });
   }
 
-  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark", mode: ch.mode || undefined, langs: ch.langs || undefined });
+  chOut.push({ key: ch.key, name: ch.name, tagline: ch.tagline || '', taglineJa: ch.taglineJa || undefined, avatar, followers, seriesOrder: ch.seriesOrder || [], stats, kit: ch.mediaKit || null, theme: ch.theme || "dark", mode: ch.mode || undefined, langs: ch.langs || undefined });
 }
 
 let sheet = null;
