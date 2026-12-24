@@ -137,6 +137,11 @@
         "tokenEnv": "IG_TOKEN_MAIN",
         "publicOnly": true
       },
+      "facebook": {
+        "pageId": "61597775300559",
+        "url": "https://www.facebook.com/profile.php?id=61597775300559",
+        "followersManual": 10000
+      },
       "seriesOrder": [],
       "seriesKeywords": {},
       "theme": "dark"
