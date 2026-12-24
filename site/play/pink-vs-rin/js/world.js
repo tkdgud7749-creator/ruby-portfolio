@@ -13,6 +13,7 @@ const World = {
   SUN_POS: new THREE.Vector3(320, 88, 200),   // low, in the sunset band, so shafts reach the frame
   HILL: { x: 52, z: -46, r: 34, h: 13 },
 
+  S: { amp: 1, hill: true, lake: true, forest: true }, id: null, spins: [],      // the map in use, see stages.js
   group: null,
   terrain: null,
   water: null,
@@ -25,12 +26,13 @@ const World = {
   // Single source of truth: the rendered mesh, everything that stands on the
   // ground, and every ground decal all sample this one function.
   heightAt(x, z) {
+    const S = this.S; if (!S.amp) return 0;
     const b = U.fbm(x * 0.0155, z * 0.0155, 4);
     const d = U.fbm(x * 0.068, z * 0.068, 2);
-    let h = (b - 0.5) * 21 + (d - 0.5) * 2.8;
+    let h = ((b - 0.5) * 21 + (d - 0.5) * 2.8) * S.amp;
 
     const hd = Math.hypot(x - this.HILL.x, z - this.HILL.z) / this.HILL.r;
-    if (hd < 1) { const t = 1 - hd; h += t * t * (3 - 2 * t) * this.HILL.h; }
+    if (hd < 1 && S.hill) { const t = 1 - hd; h += t * t * (3 - 2 * t) * this.HILL.h; }
 
     // Lake basin. A smoothstep blend toward a low point makes a shallow cone
     // whose middle is the only part under water; this is an explicit profile
@@ -38,7 +40,7 @@ const World = {
     // a rim just above the waterline, so the lake fills its bowl and the beach
     // is a narrow ring rather than a huge dry crater.
     const ld = Math.hypot(x - this.LAKE.x, z - this.LAKE.z) / this.LAKE.r;
-    if (ld < 1.3) {
+    if (ld < 1.3 && S.lake) {
       const FLOOR = this.WATER - 4.4;
       const RIM = this.WATER + 1.6;
       let bed;
@@ -118,22 +120,32 @@ const World = {
   // shading and reeds key off this instead of raw height, otherwise every
   // low-lying dip on the map turns into a beach.
   lakeAt(x, z) {
+    if (!this.S.lake) return 9;
     return Math.hypot(x - this.LAKE.x, z - this.LAKE.z) / this.LAKE.r;
   },
 
-  build(scene) {
+  build(scene) { this.scene = scene; this.load(Stage.course[0]); },
+
+  // swap the whole map: everything of the old one is freed, the seven maps share this one code path
+  load(id) {
+    const old = this.group; if (old) { this.scene.remove(old); old.traverse(o => { if (!o.isMesh && !o.isPoints) return; o.geometry.dispose(); if (o.dispose) o.dispose(); for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); m.dispose(); } }); }
+    this.id = id; this.S = STAGES[id]; this.colliders = []; this.softColliders = []; this.spins = []; this._cgrid.clear(); GFX._windMats.length = 0; this.water = this.motes = this.clouds = null;
     this.group = new THREE.Group();
-    scene.add(this.group);
+    const scene = this.group; this.scene.add(this.group);
 
     this._buildSky(scene);
     this._buildTerrain();
-    if (GFX.q.water) this._buildWater();
+    if (GFX.q.water && this.S.lake) this._buildWater();
     this._buildMountains();
     this._buildBorder();
     this._scatterProps();
-    this._buildMotes();
+    this._buildMotes(); SeeThrough.attach(this.group); this.light();
+  },
 
-    return this.group;
+  // sky light, sun and haze of the map
+  light() {
+    const S = this.S, G = Game, h = S.hemi || [0xbcc9dd, 0x4a5040, 0.95], s = S.sun || [0xffd9a8, 2.6], f = S.fog || [0x9aa3b0, 0.0058]; if (!G.hemi) return;
+    GFX.setCol(G.hemi.color, h[0]); GFX.setCol(G.hemi.groundColor, h[1]); G.hemi.intensity = h[2]; GFX.setCol(G.sun.color, s[0]); G.sun.intensity = s[1]; GFX.setCol(this.scene.fog.color, f[0]); this.scene.fog.density = f[1]; GFX.setCol(Villains.rims.plain.color, S.rim || 0xfff4e0);
   },
 
   // ---- sky ------------------------------------------------------------
@@ -142,13 +154,8 @@ const World = {
     c.width = 8; c.height = 512;
     const g = c.getContext('2d');
     const grd = g.createLinearGradient(0, 0, 0, 512);
-    grd.addColorStop(0.00, '#0f1830');
-    grd.addColorStop(0.22, '#22304f');
-    grd.addColorStop(0.44, '#4c6285');
-    grd.addColorStop(0.60, '#8b9cb2');
-    grd.addColorStop(0.72, '#c9a988');
-    grd.addColorStop(0.84, '#d9a172');
-    grd.addColorStop(1.00, '#8d7358');
+    const S = this.S, stops = S.sky ? S.sky.map((c, i) => [[0, 0.3, 0.44, 0.52, 0.62, 1][i], c]) : [[0, '#0f1830'], [0.22, '#22304f'], [0.44, '#4c6285'], [0.6, '#8b9cb2'], [0.72, '#c9a988'], [0.84, '#d9a172'], [1, '#8d7358']];
+    for (const [k, col] of stops) grd.addColorStop(k, col);
     g.fillStyle = grd;
     g.fillRect(0, 0, 8, 512);
 
@@ -163,7 +170,7 @@ const World = {
     sky.renderOrder = -100;
     sky.frustumCulled = false;
     scene.add(sky);
-    this.sky = sky;
+    this.sky = sky; if (S.inside) return;
 
     // sun disc, deliberately far above 1.0 so the bloom pass blows it out
     const sunPos = this.SUN_POS;
@@ -191,9 +198,9 @@ const World = {
     halo.renderOrder = -98;
     scene.add(halo);
 
-    const cloudMat = GFX.mat(0xb9bfc9, { emissive: 0x2a2f3d, fog: false, roughness: 1 });
+    const cloudMat = GFX.mat(S.sky ? 0xe4e8ee : 0xb9bfc9, { emissive: S.sky ? 0x5a5f6c : 0x2a2f3d, fog: false, roughness: 1 });
     this.clouds = new THREE.Group();
-    const n = Math.round(22 * GFX.q.propDensity) + 8;
+    const n = this.id === 'fire' ? 0 : Math.round(22 * GFX.q.propDensity) + 8;
     for (let i = 0; i < n; i++) {
       const puff = new THREE.Group();
       for (let j = 0, m = U.randInt(3, 6); j < m; j++) {
@@ -227,7 +234,7 @@ const World = {
     const cDry   = GFX.col(0x8a8455);   // dry patches
     const cRock  = GFX.col(0x6b6660);
     const cPeak  = GFX.col(0x8e8880);
-    const tmp = new THREE.Color(), rock = new THREE.Color();
+    const tmp = new THREE.Color(), rock = new THREE.Color(), G = this.S.ground, gBase = G && GFX.col(G.base), gAlt = G && GFX.col(G.alt), gLow = G && GFX.col(G.low); if (G && G.rock) { cRock.copy(GFX.col(G.rock)); cPeak.copy(cRock); }
 
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
@@ -245,7 +252,9 @@ const World = {
         // a narrow beach hugging the waterline; the rim shelf itself is grass,
         // otherwise the sand shading spreads far wider than the actual shore
         const t = U.clamp((y - this.WATER + 0.25) / 1.15, 0, 1);
-        tmp.copy(cSand).lerp(cGrass, t * t);
+        tmp.copy(cSand).lerp(G ? gBase : cGrass, t * t);
+      } else if (G) {
+        const a = U.fbm(x * 0.03 + 9, z * 0.03, 2), b = U.fbm(x * 0.08 - 12, z * 0.08 + 7, 2); tmp.copy(gBase).lerp(gAlt, U.clamp((a - 0.45) * 4, 0, 1)).lerp(gLow, U.clamp((0.46 - b) * 4, 0, 1) * 0.7);
       } else {
         // broad, slow colour drift so the grass never reads as one flat sheet
         const patch = U.fbm(x * 0.012, z * 0.012, 2) * 0.6 + U.fbm(x * 0.055, z * 0.055, 2) * 0.4;
@@ -265,8 +274,8 @@ const World = {
       }
 
       // hand-painted mottling so the flat shading reads as texture
-      { const g = tmp.r * 0.3 + tmp.g * 0.55 + tmp.b * 0.15; tmp.r += (g - tmp.r) * 0.34; tmp.g += (g - tmp.g) * 0.34; tmp.b += (g * 1.06 - tmp.b) * 0.34; }      // quiet ground, loud monsters
-      const j = 0.86 + U.hash2(Math.round(x * 2.2), Math.round(z * 2.2)) * 0.28;
+      if (!G) { const g = tmp.r * 0.3 + tmp.g * 0.55 + tmp.b * 0.15; tmp.r += (g - tmp.r) * 0.34; tmp.g += (g - tmp.g) * 0.34; tmp.b += (g * 1.06 - tmp.b) * 0.34; }      // quiet ground, loud monsters
+      const j = G && G.tile ? 0.98 + U.hash2(Math.round(x * 2.2), Math.round(z * 2.2)) * 0.04 : 0.86 + U.hash2(Math.round(x * 2.2), Math.round(z * 2.2)) * 0.28;
       colors[i * 3] = tmp.r * j;
       colors[i * 3 + 1] = tmp.g * j;
       colors[i * 3 + 2] = tmp.b * j;
@@ -283,8 +292,15 @@ const World = {
                                         color: 0xffffff, dark: 0x8e8e8e, tintAmount: 0.7, bump: 4.0 },
       repeat: 17, bumpScale: 2.3
     }));
+    if (G) this._coat(this.terrain.material, G);
     this.terrain.receiveShadow = GFX.q.shadows;
     this.group.add(this.terrain);
+  },
+
+  // the ground picture of a map: the shared noise, softened, with tiles or paving drawn over it
+  _coat(m, G) {
+    const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, n, n); g.globalAlpha = G.noise; g.drawImage(GFX.surface('ground').map.image, 0, 0, n, n); g.globalAlpha = 1; if (G.tile) G.tile(g, n);
+    const t = new THREE.CanvasTexture(c), r = G.rep || 17; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(r, r); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; m.map.dispose(); m.map = t; if (G.tile) { m.normalMap.dispose(); m.normalMap = null; m.roughness = 0.8; } else m.normalScale.set(1.2, 1.2);
   },
 
   // ---- water ----------------------------------------------------------
@@ -478,9 +494,10 @@ ${this._waveGLSL()}
 
   // ---- distant silhouette ---------------------------------------------
   _buildMountains() {
-    const mat = GFX.mat(0x5b6273, { emissive: 0x161a26, roughness: 1 });
+    const F = this.S.far; if (this.S.inside) return; const block = F && F[1] === 'block';
+    const mat = GFX.mat(F ? F[0] : 0x5b6273, { emissive: F ? 0x1c222c : 0x161a26, roughness: 1 });
     const count = 46;
-    const mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), mat, count);
+    const mesh = new THREE.InstancedMesh(block ? new THREE.BoxGeometry(0.8, 1, 0.8) : new THREE.ConeGeometry(1, 1, 5), mat, count);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const p = new THREE.Vector3(), s = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
@@ -500,9 +517,10 @@ ${this._waveGLSL()}
   },
 
   _buildBorder() {
-    const mat = GFX.mat(0x585f6e, { roughness: 1 });
-    const count = 170;
-    const mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(7, 20, 5), mat, count);
+    const B = this.S.border, wall = B && B[1] === 'wall';
+    const mat = GFX.mat(B ? B[0] : 0x585f6e, { roughness: 1 });
+    const count = wall ? 80 : 170;
+    const mesh = new THREE.InstancedMesh(wall ? new THREE.BoxGeometry(9.6, 9, 3) : new THREE.ConeGeometry(7, 20, 5), mat, count);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const p = new THREE.Vector3(), s = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
@@ -512,7 +530,8 @@ ${this._waveGLSL()}
       p.set(x, this.heightAt(x, z) + U.rand(2, 8), z);
       e.set(U.rand(-0.14, 0.14), Math.random() * U.TAU, U.rand(-0.14, 0.14));
       q.setFromEuler(e);
-      const sc = U.rand(0.8, 2.3);
+      if (wall) { p.set(Math.cos(i / count * U.TAU) * (this.RADIUS + 3), this.S.inside ? 6 : 1.4, Math.sin(i / count * U.TAU) * (this.RADIUS + 3)); e.set(0, -i / count * U.TAU + Math.PI / 2, 0); q.setFromEuler(e); s.set(1, this.S.inside ? 1.4 : 0.42, 1); m.compose(p, q, s); mesh.setMatrixAt(i, m); continue; }
+      const sc = U.rand(0.8, 2.3) * (B && B[2] || 1);
       s.set(sc, sc * U.rand(1.0, 2.1), sc);
       m.compose(p, q, s);
       mesh.setMatrixAt(i, m);
@@ -566,6 +585,7 @@ ${this._waveGLSL()}
 
   // ---- scenery --------------------------------------------------------
   _scatterProps() {
+    if (!this.S.forest) { Lay.begin(); Lay[this.id](); Lay.end(); this.indexColliders(); this._bakePropAO(); return; }
     const trunks = [], canopyA = [], canopyB = [], canopyC = [];
     const rocks = [], stems = [], caps = [], grass = [], flowers = [];
     const crystals = [], reeds = [], logs = [], bushes = [], ferns = [], pebbles = [];
@@ -766,19 +786,20 @@ ${this._waveGLSL()}
   // ---- drifting motes -------------------------------------------------
   // Additive points that the bloom pass turns into fireflies.
   _buildMotes() {
+    const S = this.S; if (S.motes === null) return; const fall = S.fall || 0;
     const count = Math.round(420 * GFX.q.propDensity);
     if (count < 20) return;
     const pos = new Float32Array(count * 3);
     const phase = new Float32Array(count);
     const tint = new Float32Array(count * 3);
-    const warm = GFX.col(0xffd88a), cool = GFX.col(0x8ae5ff);
+    const warm = GFX.col(S.motes ? S.motes[0] : 0xffd88a), cool = GFX.col(S.motes ? S.motes[1] : 0x8ae5ff);
     const c = new THREE.Color();
     for (let i = 0; i < count; i++) {
       const a = Math.random() * U.TAU;
       const r = Math.sqrt(Math.random()) * (this.RADIUS - 6);
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       pos[i * 3] = x;
-      pos[i * 3 + 1] = this.heightAt(x, z) + U.rand(0.8, 9);
+      pos[i * 3 + 1] = this.heightAt(x, z) + (fall ? 0.3 : U.rand(0.8, 9));
       pos[i * 3 + 2] = z;
       phase[i] = Math.random() * 100;
       c.copy(Math.random() < 0.6 ? warm : cool);
@@ -794,18 +815,19 @@ ${this._waveGLSL()}
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uSize: { value: 46 } },
+      uniforms: { uTime: { value: 0 }, uSize: { value: 46 }, uFall: { value: fall } },
       vertexShader: `
         attribute float aPhase;
         attribute vec3 aTint;
         uniform float uTime;
         uniform float uSize;
+        uniform float uFall;
         varying vec3 vTint;
         varying float vFade;
         void main() {
           vTint = aTint;
           vec3 p = position;
-          p.y += sin(uTime * 0.8 + aPhase) * 1.1;
+          p.y += uFall == 0.0 ? sin(uTime * 0.8 + aPhase) * 1.1 : mod(aPhase * 0.7 + uTime * uFall, 14.0);      // snow comes down, embers go up
           p.x += sin(uTime * 0.45 + aPhase * 1.7) * 0.9;
           p.z += cos(uTime * 0.4 + aPhase * 1.3) * 0.9;
           vFade = 0.45 + 0.55 * sin(uTime * 1.6 + aPhase * 3.1);
@@ -1017,6 +1039,7 @@ ${this._waveGLSL()}
     if (this.clouds) {
       for (const c of this.clouds.children) c.rotation.y += c.userData.spin * dt * 60;
     }
+    for (const s of this.spins) s.m.rotation[s.axis] += dt * 0.12;
     if (this.water) this.water.material.uniforms.uTime.value = this._elapsed;
     if (this.motes) this.motes.material.uniforms.uTime.value = this._elapsed;
     GFX.updateWind(this._elapsed);

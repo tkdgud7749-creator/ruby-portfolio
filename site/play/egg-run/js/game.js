@@ -22,7 +22,7 @@ const Game = {
     d.pets.forEach((p, i) => Pets.put(i, p)); for (const n of d.nest) { const s = World.nests[n.slot], e = Eggs.make(n.size, n.kind, s.x, s.z); Eggs.nest(e, n.slot, n.left); } Eggs.fill(false); World.shut(false); this.live = true; Buddy.show();
     this.input(); this.menu(); await this.wear(d.hero); this.warm(); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); this.toMenu();
     let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const dt = U.clamp((now - last) / 1000, 0, 0.05); last = now; this.step(dt); this.draw(); }; if (!window.NOLOOP) requestAnimationFrame(loop);
-    const keep = () => Save.keep(); addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => document.hidden && keep());
+    const keep = () => Save.keep(); addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (!this.book && !this.maps) this.pause(true); } });
   },
 
   // draw everything once behind the loading screen, so that nothing freezes on the first run
@@ -39,19 +39,22 @@ const Game = {
   menu() {
     $('cast').innerHTML = CAST.map(([id, n]) => `<button data-id="${id}"><img src="../pink-vs-rin/assets/ui/${id}.png" alt=""><span>${n}</span></button>`).join('');
     $('cast').onclick = e => { const b = e.target.closest('button'); if (b) { SFX.resume(); SFX.click(); this.wear(b.dataset.id); } };
-    $('play').onclick = () => this.start(); $('again').onclick = () => this.reset(true); $('swap').onclick = () => { if (this.carry) return; this.shut(); this.toMenu(); Save.keep(); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+    $('play').onclick = () => this.start(); $('again').onclick = () => this.reset(true); $('stop').onclick = () => this.pause(true); $('back').onclick = () => this.pause(false); $('swap').onclick = () => { if (this.carry) return; this.pause(false); this.shut(); this.toMenu(); Save.keep(); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
     $('fast').onclick = () => this.buySpeed(); $('room').onclick = () => this.buySlot(); $('act').onclick = () => this.act(); $('dexb').onclick = () => this.book ? this.shut() : this.read(); $('go').onclick = () => this.map(); $('mapx').onclick = () => this.unmap(); $('map').onclick = e => { if (e.target.id === 'map') this.unmap(); const b = e.target.closest('[data-zone]'); if (b) this.jumpTo(+b.dataset.zone); }; $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { this.tab = +b.dataset.tab; SFX.click(); this.read(); } }; $('close').onclick = () => this.shut(); $('book').onclick = e => { if (e.target.id === 'book') this.shut(); const b = e.target.closest('[data-sell]'); if (b) this.sell(+b.dataset.sell, b); if (e.target.closest('#buddy')) this.tame(); };
     $('jump').addEventListener('pointerdown', e => { e.preventDefault(); this.jump(); });
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerup', () => b.blur());
     $('play').textContent = Save.d.stolen ? '이어서 하기' : '시작';
   },
   menuPick() { for (const b of $('cast').children) b.classList.toggle('on', b.dataset.id === Save.d.hero); },
+  // everything stands still: the clock, the guardian and the hatching eggs
+  pause(on) { if (on === !!this.paused || on && this.state !== 'play') return; this.paused = on; this.keys = {}; this.axis = null; $('stick').classList.add('hidden'); $('rest').classList.toggle('hidden', !on); $('swap').disabled = !!this.carry; $('swap').textContent = this.carry ? '알을 들고는 캐릭터를 바꿀 수 없다' : '캐릭터 바꾸기'; SFX.click(); if (on) Save.keep(); },
+
   start() { if (this.state !== 'menu') return; SFX.resume(); Music.play(ZONE.id); SFX.click(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); this.state = 'play'; this.camera.layers.enable(1); if (!this.began) { this.began = true; this.clock = 0; this.say('알을 들고 안전선까지 달려라!', 3); } this.pos.set(0, 0, 6); this.face = Math.PI; },
   say(t, sec = 2, hot) { const e = $('say'); e.textContent = t; e.className = hot ? 'hot' : ''; void e.offsetWidth; e.classList.add('on'); this.sayT = sec; },
 
   /* ---------- controls ---------- */
   input() {
-    addEventListener('keydown', e => { const k = e.code; this.keys[k] = true; if (this.state !== 'play') { if ((k === 'Enter' || k === 'Space') && this.state === 'menu') { e.preventDefault(); this.start(); } return; } if (/Arrow|Space/.test(k)) e.preventDefault(); if (e.repeat) return; if (this.maps) { if (k === 'KeyG' || k === 'Escape') this.unmap(); const n = +k.slice(5); if (/^Digit[1-6]$/.test(k)) this.jumpTo(n - 1); return; } if (k === 'KeyB' || k === 'Escape' && this.book) return this.book ? this.shut() : this.read(); if (this.book) return; if (k === 'KeyG') return this.map(); if (k === 'KeyE') this.act(); if (k === 'Space') this.jump(); if (k === 'Digit1') this.buySpeed(); if (k === 'Digit2') this.buySlot(); if (k === 'KeyM') this.say(Sound.toggle() ? '소리 켬' : '소리 끔', 1); });
+    addEventListener('keydown', e => { const k = e.code; this.keys[k] = true; if (this.state !== 'play') { if ((k === 'Enter' || k === 'Space') && this.state === 'menu') { e.preventDefault(); this.start(); } return; } if (/Arrow|Space/.test(k)) e.preventDefault(); if (e.repeat) return; if (this.paused) { if (k === 'Escape' || k === 'KeyP') this.pause(false); return; } if (k === 'KeyP' || k === 'Escape' && !this.maps && !this.book) return this.pause(true); if (this.maps) { if (k === 'KeyG' || k === 'Escape') this.unmap(); const n = +k.slice(5); if (/^Digit[1-6]$/.test(k)) this.jumpTo(n - 1); return; } if (k === 'KeyB' || k === 'Escape' && this.book) return this.book ? this.shut() : this.read(); if (this.book) return; if (k === 'KeyG') return this.map(); if (k === 'KeyE') this.act(); if (k === 'Space') this.jump(); if (k === 'Digit1') this.buySpeed(); if (k === 'Digit2') this.buySlot(); if (k === 'KeyM') this.say(Sound.toggle() ? '소리 켬' : '소리 끔', 1); });
     addEventListener('keyup', e => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; }); addEventListener('pointerdown', () => SFX.resume()); addEventListener('keydown', () => SFX.resume());
     const pad = $('pad'), st = $('stick'), R = 56; let id = null, ox = 0, oy = 0;
     const end = e => { if (e.pointerId !== id) return; id = null; this.axis = null; st.classList.add('hidden'); };
@@ -132,7 +135,7 @@ const Game = {
     else { this.refill = 0; Eggs.fill(true); this.say('문이 열렸다! 새 알이 나왔다', 3); SFX.levelup(); }
   },
 
-  step(dt) {
+  step(dt) { if (this.paused) return;
     this.time += dt; const d = Save.d; if (!this.hero) return;
     d.money += Save.perSec * dt; Buddy.update(dt); Pets.update(dt); Bits.update(dt); Eggs.update(dt);
     if (this.began) this.door(dt); World.air(1 - Math.pow(0.12, dt)); if (this.photos && this.photos.length && !this.carry && (this.snapT = (this.snapT || 0) - dt) < 0) { this.snapT = 0.12; Pets.photo(this.photos.shift()); }

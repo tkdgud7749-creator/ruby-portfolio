@@ -76,7 +76,7 @@ const Game = {
     // ---- lights ----
     // the environment map now carries most of the ambient, so the hemisphere
     // light is only a gentle fill
-    const hemi = new THREE.HemisphereLight(GFX.col(0xbcc9dd), GFX.col(0x4a5040), 0.95);
+    const hemi = this.hemi = new THREE.HemisphereLight(GFX.col(0xbcc9dd), GFX.col(0x4a5040), 0.95);
     this.scene.add(hemi);
 
     // warm key from the direction of the painted sun
@@ -103,8 +103,7 @@ const Game = {
     this.scene.add(rim);
 
     // ---- systems ----
-    World.build(this.scene);
-    SeeThrough.attach(this.scene);
+    Stage.course = COURSES[(U.store('course') || 0) % COURSES.length]; World.build(this.scene);
     FX.init(this.scene, this.camera);
     Loot.init(this.scene);
     Enemies.init(this.scene);
@@ -159,7 +158,7 @@ const Game = {
       if (k === 'shift') this.input.dash = true;
       if (k === ' ') { this.input.jump = true; e.preventDefault(); }
       if (k === 'p' || k === 'escape') {
-        if (this.state === 'playing' || this.state === 'paused') this.togglePause();
+        if ((this.state === 'playing' || this.state === 'paused') && !(performance.now() - this._freed < 400)) this.togglePause();
       }
       if (k === 'v' && this.state === 'playing') this.setView(!this.camFixed);
       if (k === 'm') UI.toast(Sound.toggle() ? '소리 켬' : '소리 끔', '#3dd6ff');
@@ -177,7 +176,7 @@ const Game = {
 
     // tabbing away halts requestAnimationFrame anyway; pausing properly means
     // you come back to a menu instead of to a horde already on top of you
-    const keep = () => { if (['playing', 'paused', 'levelup'].includes(this.state)) Wallet.settle(); };      // closing the page must not lose the coins
+    const keep = () => { if (['playing', 'paused', 'levelup', 'travel'].includes(this.state)) Wallet.settle(); };      // closing the page must not lose the coins
     window.addEventListener('pagehide', keep);
     window.addEventListener('storage', () => { Wallet.d = null; if (this.state === 'menu') { UI._buildKit(this.selectedChar); UI._dress(); } });      // bought or earned in another tab
     document.addEventListener('visibilitychange', () => {
@@ -191,7 +190,8 @@ const Game = {
       if (this.state === 'playing' && !this.pointerLocked) this.lockPointer();
     });
     document.addEventListener('pointerlockchange', () => {
-      this.pointerLocked = document.pointerLockElement === canvas;
+      const had = this.pointerLocked; this.pointerLocked = document.pointerLockElement === canvas;
+      if (had && !this.pointerLocked && this.state === 'playing' && !this.camFixed) { this._freed = performance.now(); this.togglePause(); }      // in the free view the browser keeps the Esc press for itself
     });
     document.addEventListener('mousemove', e => {
       if (this.pointerLocked && this.state === 'playing' && !this.camFixed) {
@@ -233,7 +233,7 @@ const Game = {
 
   // ---------------------------------------------------------
   start() {
-    SFX.resume();
+    SFX.resume(); Stage.begin();
     this.time = 0;
     this.wave = 1;
     this.pendingLevels = 0;
@@ -262,7 +262,7 @@ const Game = {
 
     this.state = 'playing';
     this.lockPointer();
-    UI.toast('시작!', '#ff8ac4');
+    UI.toast(STAGES[World.id].name + '에서 시작!', '#ff8ac4');
   },
 
   quitToMenu() {
@@ -274,7 +274,7 @@ const Game = {
     Weapons.clearAll();
     FX.reset();
     if (document.exitPointerLock) document.exitPointerLock();
-    UI.hideBoss();
+    UI.hideBoss(); Stage.prepare(); Player.pos.set(0, World.heightAt(0, 0), 0);
     UI.show('menu');
     UI.showBest(); UI._buildKit(this.selectedChar);
   },
@@ -411,7 +411,7 @@ const Game = {
       const edge = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5));
       vis = U.clamp(1.5 - edge * 1.9, 0, 1);
     }
-    PostFX.setSun(u, v, U.damp(PostFX.sunVis, vis, 0.02, dt));
+    PostFX.setSun(u, v, U.damp(PostFX.sunVis, World.S.inside ? 0 : vis, 0.02, dt));
   },
 
   // menu: show the picked hero as soon as the model is there
@@ -452,7 +452,7 @@ const Game = {
     this._fpsN++; this._fpsT += dt;
     if (this._fpsT >= 0.5) { this.fps = this._fpsN / this._fpsT; this._fpsN = 0; this._fpsT = 0; }
 
-    World.update(dt); Score.update(real);
+    World.update(dt); Score.update(real); Stage.update(real);
 
     if (this.state === 'playing') {
       this._readInput();

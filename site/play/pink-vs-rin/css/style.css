@@ -332,3 +332,15 @@ body.touch #viewbtn{top:calc(58px + var(--st));right:calc(max(14px,var(--sr)) + 
 @media (max-width:760px) and (orientation:portrait){body.touch #viewbtn{top:calc(76px + var(--st));right:62px;height:40px;font-size:12px;padding:0 11px 0 8px}#bosswrap{top:calc(124px + var(--st));width:calc(100% - 24px)}#toasts{top:calc(182px + var(--st))}}
 
 .sound{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:7px;z-index:3}.sound button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(18,8,18,.72);display:grid;place-items:center;cursor:pointer;padding:0}.sound svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.sound .cut{display:none}.sound .off svg{stroke:#9a8fa0}.sound .off .cut{display:block;stroke:#ff5570}
+
+/* on the way to the next map */
+#travel{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#12101f;clip-path:circle(0 at 50% 50%);transition:clip-path .38s ease-in;pointer-events:none;text-align:center}
+#travel.on{clip-path:circle(75% at 50% 50%)}#travel b{font-size:clamp(44px,9vw,92px);line-height:1.1;color:#fff}#travel small{font-size:20px;color:#3dd6ff}#travel i{font-style:normal;font-size:20px;color:#ff8a4a}
+
+/* pause button (PC) and the ways back to the home page */
+#pausebtn{position:absolute;z-index:6;top:58px;right:18px;width:44px;height:40px;display:grid;place-items:center;background:rgba(0,0,0,.55);border:3px solid #000;border-radius:14px;padding:0;cursor:pointer}#pausebtn svg{width:20px;height:20px;fill:#fff}#pausebtn:hover{background:rgba(0,0,0,.8)}
+#viewbtn{right:70px}body.touch #pausebtn,#hud.hidden~#pausebtn,body:has(.overlay:not(.hidden)) #pausebtn{display:none}
+.home{position:absolute;z-index:3;left:calc(16px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:4px;height:42px;padding:0 15px 0 9px;border-radius:12px;background:rgba(18,8,18,.72);color:#fff;text-decoration:none;font-size:15px}.home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+a.bigbtn{text-decoration:none;text-align:center;letter-spacing:1px}.leave{color:#fff;opacity:.8;font-size:15px;padding:8px 12px;text-underline-offset:4px}
+#menu .home{left:auto;right:calc(122px + env(safe-area-inset-right,0px))}
+@media (max-width:760px) and (orientation:portrait){#menu .home{right:auto;left:calc(14px + env(safe-area-inset-left,0px))}#menu .logo{top:calc(62px + var(--st))}}

@@ -37,6 +37,7 @@ const UI = {
 
     this.el.playbtn.onclick = () => { TouchCtl.fullscreen(); Game.start(); };
     document.getElementById('resumebtn').onclick = () => Game.togglePause();
+    document.getElementById('pausebtn').onclick = e => { e.currentTarget.blur(); if (Game.state === 'playing') Game.togglePause(); };
     document.getElementById('quitbtn').onclick = () => Game.quitToMenu();
     document.getElementById('againbtn').onclick = () => Game.toMenuFromGameOver();
     this.el.rerollBtn.onclick = () => Game.reroll();

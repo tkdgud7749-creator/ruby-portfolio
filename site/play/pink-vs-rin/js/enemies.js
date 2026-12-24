@@ -56,81 +56,10 @@ const Enemies = {
   },
 
   // ---------- meshes ----------
-  get RIM() { return this._rim || (this._rim = { geo: new THREE.BoxGeometry(1.17, 1.17, 1.07), mat: new THREE.MeshBasicMaterial({ color: GFX.col(0xfff4e0), side: THREE.BackSide, fog: false }) }); },
-  _buildMesh(typeId, def) {
-    const g = new THREE.Group();
-    const mat = (c) => GFX.mat(c);
-    const box = (w, h, d, c, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
-      m.position.set(x, y, z); m.castShadow = true; return m;
-    };
-    const bodyColor = def.color;
-    const dark = new THREE.Color(bodyColor).multiplyScalar(0.6).getHex();
-
-    const body = box(1, 1, 0.9, bodyColor, 0, 0.75, 0);
-    const eyeMat = GFX.mat(0xffffff, { emissive: 0x9a9a9a });
-    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.1), eyeMat);
-    eyeL.position.set(-0.24, 0.92, 0.48);
-    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.1), eyeMat);
-    eyeR.position.set(0.24, 0.92, 0.48);
-    const pupL = box(0.1, 0.12, 0.06, 0x140f1f, -0.24, 0.9, 0.54);
-    const pupR = box(0.1, 0.12, 0.06, 0x140f1f, 0.24, 0.9, 0.54);
-    // a pale rim around the body lifts it off the scenery
-    const rim = new THREE.Mesh(this.RIM.geo, this.RIM.mat); rim.position.copy(body.position);
-    g.add(rim, body, eyeL, eyeR, pupL, pupR);
-
-    const legL = box(0.24, 0.42, 0.24, dark, -0.28, 0.22, 0);
-    const legR = box(0.24, 0.42, 0.24, dark, 0.28, 0.22, 0);
-    g.add(legL, legR);
-
-    const extras = [];
-    if (typeId === 'runner') {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 4), mat(0xffffff));
-      horn.position.set(0, 1.45, 0); horn.castShadow = true;
-      g.add(horn); extras.push(horn);
-    } else if (typeId === 'tank' || typeId === 'brute') {
-      const plate = box(1.35, 0.5, 1.15, dark, 0, 1.05, 0);
-      const spikeL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 4), mat(0xd8d2e8));
-      spikeL.position.set(-0.45, 1.45, 0);
-      const spikeR = spikeL.clone(); spikeR.position.x = 0.45;
-      g.add(plate, spikeL, spikeR); extras.push(plate, spikeL, spikeR);
-    } else if (typeId === 'bomber') {
-      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 5), mat(0x3a2a1a));
-      fuse.position.set(0, 1.4, 0);
-      const spark = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd23d }));
-      spark.position.set(0, 1.62, 0);
-      g.add(fuse, spark); extras.push(fuse, spark);
-    } else if (typeId === 'shooter') {
-      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 6), mat(0x2f7d4f));
-      hat.position.set(0, 1.6, 0); hat.castShadow = true;
-      g.add(hat); extras.push(hat);
-    } else if (typeId === 'bat') {
-      const wingGeo = new THREE.BoxGeometry(0.75, 0.08, 0.42);
-      const wl = new THREE.Mesh(wingGeo, mat(dark)); wl.position.set(-0.75, 0.85, 0);
-      const wr = new THREE.Mesh(wingGeo, mat(dark)); wr.position.set(0.75, 0.85, 0);
-      g.add(wl, wr); extras.push(wl, wr);
-      g.userData.wings = [wl, wr];
-    }
-
-    const blob = GFX.blob(0.72, 0.2);
-    blob.scale.setScalar(0.72);
-    g.add(blob);
-
-    // yaw first, then pitch/roll in the turned frame, so a swimming lean
-     // tips the nose down whichever way the creature is facing
-    g.rotation.order = 'YXZ';
-    g.userData.body = body;
-    g.userData.legs = [legL, legR];
-    g.userData.extras = extras;
-    g.userData.blob = blob;
-    g.userData.baseColor = bodyColor;
-    return g;
-  },
-
-  _take(typeId, def) {
+  _take(typeId) {
     const pool = this.pools[typeId] || (this.pools[typeId] = []);
     let mesh = pool.pop();
-    if (!mesh) mesh = this._buildMesh(typeId, def);
+    if (!mesh) mesh = Villains.build(World.id, typeId);      // the look belongs to the map, see villains.js
     mesh.visible = true;
     this.scene.add(mesh);
     return mesh;
@@ -149,7 +78,7 @@ const Enemies = {
     if (!base) return null;
 
     const poolId = typeId === 'boss' ? 'boss' : typeId;
-    const mesh = opts.heroId ? Bosses.buildMesh(opts.heroId) : this._take(poolId, base);
+    const mesh = opts.heroId ? Bosses.buildMesh(opts.heroId) : this._take(poolId);
     if (opts.heroId) this.scene.add(mesh);
 
     const t = Game.time;
@@ -193,11 +122,7 @@ const Enemies = {
 
     mesh.position.set(pos.x, pos.y, pos.z);
     mesh.scale.setScalar(0.01);
-    // bosses share one mesh pool but not one colour, so re-tint on every spawn
-    mesh.userData.baseColor = base.color;
-    GFX.setCol(mesh.userData.body.material.color, elite ? 0xffd23d : base.color);
-    const legDark = new THREE.Color(base.color).multiplyScalar(0.6).getHex();
-    for (const leg of mesh.userData.legs) GFX.setCol(leg.material.color, legDark);
+    Villains.rest(e);
 
     this.list.push(e);
     return e;
@@ -209,6 +134,7 @@ const Enemies = {
 
     // ---- boss ----
     if (!this.boss && this.bossIndex < BOSS_AT.length && t >= BOSS_AT[this.bossIndex]) {
+      if (this.bossIndex === 2 && Stage.idx < 3) { if (!(Stage.wait > 0)) Stage.go(3); return; }      // the last one waits on the volcano
       const e = Bosses.spawn(this.bossIndex);        // null while the model is still loading
       if (e) { this.boss = e; this.bossIndex++; }
     }
@@ -381,7 +307,7 @@ const Enemies = {
     if (e.isBoss || U.chance(e.elite ? 0.34 : 0.003)) Loot.dropChest(e.pos);
 
     if (e.isBoss) {
-      this.boss = null; Bosses.defeat(e);
+      this.boss = null; Bosses.defeat(e); Stage.bossDown(this.bossIndex);
       FX.kick(1.4);
       SFX.win();
       UI.toast(e.bossName + ' 쓰러뜨렸다!', '#ffd23d');
@@ -543,9 +469,7 @@ const Enemies = {
       // ---- flash ----
       if (e.flash > 0) {
         e.flash -= dt;
-        const col = e.flash > 0 ? 0xffffff : (e.elite ? 0xffd23d : e.mesh.userData.baseColor);
-        GFX.setCol(e.mesh.userData.body.material.color, col);
-        if (e.flash > 0) e.mesh.userData.body.material.color.multiplyScalar(1.35);
+        if (e.flash > 0) Villains.flash(e); else Villains.rest(e);
       }
 
       // ---- attacks ----
