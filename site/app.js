@@ -7,7 +7,7 @@
   let lang = 'ko';
   const DICT = {
     ko: {
-      works: '작품', series: '시리즈', ads: '광고 작업', games: '게임', kit: '미디어킷', contact: '광고 문의',
+      works: '작품', series: '시리즈', ads: '광고 작업', gameBtn: '미니게임 · 핑크 vs 린', kit: '미디어킷', contact: '광고 문의',
       pop: '인기순', latest: '최신순', week: '이번 주 인기',
       views: '조회수', weekGain: (v) => `이번 주 +${v}`, followers: '총 팔로워', totalViews: '누적 조회수', count: '작품', eps: (n) => `${n}편`,
       updated: '마지막 업데이트', loadFail: '영상을 불러오지 못했어요. 잠시 후 다시 열어 주세요.',
@@ -31,7 +31,7 @@
       promptShow: '프롬프트 보기', promptHide: '프롬프트 접기', copy: '복사', promptCopied: '프롬프트를 복사했어요', noPrompts: '아직 등록된 프롬프트가 없어요.',
     },
     en: {
-      works: 'Works', series: 'Series', ads: 'Brand work', games: 'Games', kit: 'Media kit', contact: 'Contact',
+      works: 'Works', series: 'Series', ads: 'Brand work', gameBtn: 'Mini game · Pink vs Rin', kit: 'Media kit', contact: 'Contact',
       pop: 'Popular', latest: 'Latest', week: 'This week',
       views: 'views', weekGain: (v) => `+${v} this week`, followers: 'Followers', totalViews: 'Total views', count: 'Videos', eps: (n) => `${n}`,
       updated: 'Updated', loadFail: "Couldn't load videos. Please try again shortly.",
@@ -55,7 +55,7 @@
       promptShow: 'Show prompt', promptHide: 'Hide prompt', copy: 'Copy', promptCopied: 'Prompt copied', noPrompts: 'No prompts yet.',
     },
     ja: {
-      works: '作品', series: 'シリーズ', ads: '広告実績', games: 'ゲーム', kit: 'メディアキット', contact: 'お仕事のご相談',
+      works: '作品', series: 'シリーズ', ads: '広告実績', gameBtn: 'ミニゲーム · ピンク vs 凛', kit: 'メディアキット', contact: 'お仕事のご相談',
       pop: '人気順', latest: '新着順', week: '今週の人気',
       views: '再生回数', weekGain: (v) => `今週 +${v}`, followers: '総フォロワー', totalViews: '累計再生回数', count: '作品', eps: (n) => `${n}本`,
       updated: '最終更新', loadFail: '動画を読み込めませんでした。しばらくしてからもう一度お試しください。',
@@ -133,9 +133,10 @@
   let chars = {};   // 채널별 등장인물 (characters.json)
   // 직접 만든 미니게임 (site/play/<이름>/ 폴더가 게임 하나)
   const GAMES = [{
-    channel: 'liora', url: 'play/pink-vs-rin/', img: 'play/pink-vs-rin/cover.jpg',
+    url: 'play/pink-vs-rin/', img: 'play/pink-vs-rin/cover.jpg',
     ko: { title: '핑크 vs 린', desc: '8명 중 한 명을 골라 몰려오는 적을 막고 10분을 버티는 3D 액션 게임. 보스는 상대 팀 주인공 3명입니다.', meta: 'PC · 휴대폰 · 설치 없음', go: '플레이' },
     en: { title: 'Pink vs Rin', desc: 'Pick one of eight heroes and survive ten minutes. The bosses are three heroes from the other team.', meta: 'PC & mobile · no install · in Korean', go: 'Play' },
+    ja: { title: 'ピンク vs 凛', desc: '8人から1人を選び、押し寄せる敵を倒しながら10分間生き残る3Dアクションゲーム。ボスは相手チームの主人公3人。', meta: 'PC・スマホ対応 · インストール不要 · 韓国語のみ', go: 'プレイ' },
   }];
   const video = $('#video');
   const link = (...parts) => '#/' + [ch.key, ...parts].map(encodeURIComponent).join('/');
@@ -229,9 +230,9 @@
       .join('');
     document.querySelectorAll('.tabs a').forEach((a) => {
       a.href = a.dataset.tab === 'works' ? link() : link(a.dataset.tab);
-      if (a.dataset.tab === 'games') a.hidden = !GAMES.some((g) => g.channel === ch.key);
     });
     $('#kitBtn').href = link('kit');
+    $('#gameBtn').href = ch.mode === 'prompts' ? '#/liora/games' : link('games');
   }
 
   // 첫 화면 상단: 이번 주 가장 많이 오른 작품(없으면 전체 1위) + 채널 숫자 요약
@@ -306,7 +307,7 @@
 
     // 프롬프트 메뉴: 탭 없이 영상 + 프롬프트 보기·복사만
     if (ch.mode === 'prompts') {
-      $('#hero').hidden = true; $('#kit').hidden = true; $('#games').hidden = true; $('#grid').hidden = false;
+      $('#hero').hidden = true; $('#kit').hidden = true; $('#games').hidden = true; $('#gameBtn').removeAttribute('aria-current'); $('#grid').hidden = false;
       $('#sorts').hidden = true; $('#chips').hidden = true; renderCast([]);
       return renderPrompts(items.slice().sort(byNew));
     }
@@ -321,6 +322,7 @@
     $('#hero').hidden = true;
     $('#kit').hidden = which !== 'kit';
     $('#games').hidden = which !== 'games';
+    $('#gameBtn').toggleAttribute('aria-current', which === 'games');
     $('#grid').hidden = which === 'kit' || which === 'games';
     $('#sorts').hidden = which !== 'works';
     if (which !== 'series') renderCast([]);
@@ -523,7 +525,7 @@
 
   function renderGames() {
     stopPreview();
-    $('#games').innerHTML = GAMES.filter((g) => g.channel === ch.key).map((g) => {
+    $('#games').innerHTML = GAMES.map((g) => {
       const x = g[lang] || g.en;
       return `<a class="game" href="${g.url}"><span class="game-art"><img src="${g.img}" alt="" width="1280" height="720"></span>
         <span class="game-txt"><b>${esc(x.title)}</b><span>${esc(x.desc)}</span><small>${esc(x.meta)}</small><i class="btn">${esc(x.go)}</i></span></a>`;

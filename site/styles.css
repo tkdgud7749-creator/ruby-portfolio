@@ -357,7 +357,12 @@ body[data-mode="prompts"] .tabs, body[data-mode="prompts"] #followers, body[data
 .pauthor:hover { color: var(--text); }
 
 /* 미니게임 */
-.tabs a[hidden] { display: none; }
+.game-row { position: relative; z-index: 2; display: flex; justify-content: center; padding-top: 12px; pointer-events: none; }
+.game-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 20px 8px 16px; border-radius: 999px; border: 1px solid var(--accent); background: var(--chip); color: var(--text); font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .15s, box-shadow .15s; }
+.game-pill:hover, .game-pill[aria-current] { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 20px var(--glow); }
+.game-pill svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 960px) { .game-row { height: 0; } }
+@media print { .game-row { display: none; } }
 .games { padding: 20px 0 48px; display: grid; gap: 20px; }
 .games[hidden] { display: none; }
 .game { display: grid; border: 1px solid var(--line); border-radius: var(--r-box); overflow: hidden; background: var(--panel); color: var(--text); text-decoration: none; }
