@@ -7,7 +7,7 @@
   let lang = 'ko';
   const DICT = {
     ko: {
-      works: '작품', series: '시리즈', ads: '광고 작업', gameBtn: '미니게임 · 핑크 vs 린', kit: '미디어킷', contact: '광고 문의',
+      works: '작품', series: '시리즈', ads: '광고 작업', gameBtn: '미니게임 2종', kit: '미디어킷', contact: '광고 문의',
       pop: '인기순', latest: '최신순', week: '이번 주 인기',
       views: '조회수', weekGain: (v) => `이번 주 +${v}`, followers: '총 팔로워', totalViews: '누적 조회수', count: '작품', eps: (n) => `${n}편`,
       updated: '마지막 업데이트', loadFail: '영상을 불러오지 못했어요. 잠시 후 다시 열어 주세요.',
@@ -31,7 +31,7 @@
       promptShow: '프롬프트 보기', promptHide: '프롬프트 접기', copy: '복사', promptCopied: '프롬프트를 복사했어요', noPrompts: '아직 등록된 프롬프트가 없어요.',
     },
     en: {
-      works: 'Works', series: 'Series', ads: 'Brand work', gameBtn: 'Mini game · Pink vs Rin', kit: 'Media kit', contact: 'Contact',
+      works: 'Works', series: 'Series', ads: 'Brand work', gameBtn: 'Mini games', kit: 'Media kit', contact: 'Contact',
       pop: 'Popular', latest: 'Latest', week: 'This week',
       views: 'views', weekGain: (v) => `+${v} this week`, followers: 'Followers', totalViews: 'Total views', count: 'Videos', eps: (n) => `${n}`,
       updated: 'Updated', loadFail: "Couldn't load videos. Please try again shortly.",
@@ -55,7 +55,7 @@
       promptShow: 'Show prompt', promptHide: 'Hide prompt', copy: 'Copy', promptCopied: 'Prompt copied', noPrompts: 'No prompts yet.',
     },
     ja: {
-      works: '作品', series: 'シリーズ', ads: '広告実績', gameBtn: 'ミニゲーム · ピンク vs 凛', kit: 'メディアキット', contact: 'お仕事のご相談',
+      works: '作品', series: 'シリーズ', ads: '広告実績', gameBtn: 'ミニゲーム', kit: 'メディアキット', contact: 'お仕事のご相談',
       pop: '人気順', latest: '新着順', week: '今週の人気',
       views: '再生回数', weekGain: (v) => `今週 +${v}`, followers: '総フォロワー', totalViews: '累計再生回数', count: '作品', eps: (n) => `${n}本`,
       updated: '最終更新', loadFail: '動画を読み込めませんでした。しばらくしてからもう一度お試しください。',
@@ -137,6 +137,11 @@
     ko: { title: '핑크 vs 린', desc: '8명 중 한 명을 골라 몰려오는 적을 막고 10분을 버티는 3D 액션 게임. 보스는 상대 팀 주인공 3명입니다.', meta: 'PC · 휴대폰 · 설치 없음', go: '플레이' },
     en: { title: 'Pink vs Rin', desc: 'Pick one of eight heroes and survive ten minutes. The bosses are three heroes from the other team.', meta: 'PC & mobile · no install · in Korean', go: 'Play' },
     ja: { title: 'ピンク vs 凛', desc: '8人から1人を選び、押し寄せる敵を倒しながら10分間生き残る3Dアクションゲーム。ボスは相手チームの主人公3人。', meta: 'PC・スマホ対応 · インストール不要 · 韓国語のみ', go: 'プレイ' },
+  }, {
+    url: 'play/egg-run/', img: 'play/egg-run/cover.jpg',
+    ko: { title: '알 훔치기', desc: '수호자 몰래 알을 훔쳐 안전선까지 달리는 게임. 알에서 나온 동물이 돈을 벌고, 그 돈으로 더 빨라져 6개 구역을 엽니다. 동물은 48종입니다.', meta: '시험판 · PC · 휴대폰 · 설치 없음', go: '플레이' },
+    en: { title: 'Egg Thief', desc: 'Grab an egg, outrun the giant guardian and reach the safe line. Hatched animals earn money that makes you faster. Six zones, 48 animals.', meta: 'Beta · PC & mobile · no install · in Korean', go: 'Play' },
+    ja: { title: 'たまごどろぼう', desc: '守護者の目を盗んでたまごを運び、安全ラインまで逃げ切るゲーム。生まれた動物が稼いだお金で足を速くし、6つのエリアを開放。動物は48種類。', meta: 'テスト版 · PC・スマホ対応 · インストール不要 · 韓国語のみ', go: 'プレイ' },
   }];
   const video = $('#video');
   const link = (...parts) => '#/' + [ch.key, ...parts].map(encodeURIComponent).join('/');
