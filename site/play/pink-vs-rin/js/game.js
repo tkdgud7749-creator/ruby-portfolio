@@ -428,14 +428,18 @@ const Game = {
   _menuCamera(dt) {
     // close-up of the selected hero, standing on the right half of the screen
     this.menuT = (this.menuT || 0) + dt;
-    const p = Player.pos, a = Math.sin(this.menuT * 0.35) * 0.35, r = 7.4, wide = this.camera.aspect > 1.2;
-    this.camera.position.set(p.x + Math.sin(a) * r, p.y + 2.3, p.z + Math.cos(a) * r);
-    let s = wide ? -2.1 : 0, y = wide ? 1.75 : -0.35;
+    const p = Player.pos, a = Math.sin(this.menuT * 0.35) * 0.35, wide = this.camera.aspect > 1.2;
+    let s = wide ? -2.1 : 0, y = wide ? 1.75 : -0.35, r = 7.4;
     if (wide && UI.shop) {      // a low, narrow screen: the open wardrobe would cover the hero, so stand beside it, under the first row of faces if need be
       const u = innerHeight / 2 / Math.tan(this.camera.fov * Math.PI / 360) / r, L = UI.el.kit.getBoundingClientRect().left, face = UI.el.chars.querySelector('.char:last-child') || UI.el.chars;
       if (L > 0 && innerWidth / 2 + 3.1 * u > L) { const x = L - 1.15 * u; s = (innerWidth / 2 - x) / u; if (x - u < face.getBoundingClientRect().right) y = 3.55; }
     }
-    const k = this._look = this._look || { s, y }, e = Math.min(1, dt * 9); k.s += (s - k.s) * e; k.y += (y - k.y) * e; s = k.s; y = k.y;
+    if (!wide && UI.shop) {      // a short upright phone: step back until the whole hero fits between the title and the wardrobe
+      const u = innerHeight / 2 / Math.tan(this.camera.fov * Math.PI / 360) / r, B = UI.el.kit.getBoundingClientRect().top - 4, T = 62, v = (B - T) / 3.5;
+      if (B > T + 60 && v < u) { r *= u / v; y = 1.75 - (innerHeight - T - B) / 2 / v; }
+    }
+    const k = this._look = this._look || { s, y, r }, e = Math.min(1, dt * 9); for (const n of ['s', 'y', 'r']) k[n] += ({ s, y, r }[n] - k[n]) * e; s = k.s; y = k.y; r = k.r;
+    this.camera.position.set(p.x + Math.sin(a) * r, p.y + 2.3, p.z + Math.cos(a) * r);
     this.camera.lookAt(p.x + Math.cos(a) * s, p.y + y, p.z - Math.sin(a) * s);
   },
 

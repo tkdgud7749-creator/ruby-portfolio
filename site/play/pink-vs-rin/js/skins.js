@@ -32,7 +32,17 @@ const COSTUMES = [
   { id: 'ninja', name: '까마귀 닌자', price: 1000, glow: [184, 1.6, 0, 0.55] },
   { id: 'reaper', name: '두건 사신', price: 1000, glow: [118, 1.6, 0.7, 0.28] },
   { id: 'lantern', name: '등불 신사', price: 1000, glow: [62, 0.9, 0.72, 0.42] },
-  { id: 'pumpkin', name: '호박 허수아비', price: 1000, glow: [54, 1.1, 0, 0.55] }
+  { id: 'pumpkin', name: '호박 허수아비', price: 1000, glow: [54, 1.1, 0, 0.55] },
+  { id: 'pirate', name: '바다 선장', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'moon', name: '달빛 마법사', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'frost', name: '서리 여왕', price: 1000, glow: [200, 0.25, 0.78, 0.2] },
+  { id: 'candy', name: '솜사탕 요정', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'frog', name: '개구리 우비', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'robot', name: '구조 로봇', price: 1000, glow: [184, 1.6, 0, 0.5] },
+  { id: 'dino', name: '공룡 잠옷', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'fox', name: '구미호', price: 1000, glow: [28, 0.9, 0.45, 0.5] },
+  { id: 'goblin', name: '꼬마 도깨비', price: 1000, glow: [0, 0, 0, 1] },
+  { id: 'cat', name: '우주 고양이', price: 1000, glow: [0, 0, 0, 1] }
 ];
 
 const Skins = {

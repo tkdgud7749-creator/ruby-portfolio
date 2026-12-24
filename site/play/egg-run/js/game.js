@@ -59,8 +59,9 @@ const Game = {
   },
   menuPick() {
     const d = Save.d; for (const b of $('cast').children) b.classList.toggle('on', b.dataset.id === d.hero);
-    $('suits').innerHTML = COSTUMES.map(c => { const own = d.suits.includes(c.id), cost = n => Rules.won(n).replace('.0', '') + '원', on = own ? d.suit === c.id : this.tryOn === c.id, wait = !!this._want && this._want.endsWith('/' + c.id) && !Heroes.cache[c.id];
-      return `<button type="button" data-suit="${c.id}" class="${on ? 'on' : ''}${on && !own && d.money < c.price ? ' poor' : ''}"><img src="../pink-vs-rin/assets/ui/${c.id}.png" alt=""><span><b>${c.name}</b><small>${wait ? '불러오는 중' : own ? on ? '입는 중 · 누르면 벗기' : '누르면 입기' : on ? d.money < c.price ? `${cost(c.price - d.money)} 모자란다` : `한 번 더 누르면 산다 · ${cost(c.price)}` : `입어 보기 · ${cost(c.price)}`}</small></span></button>`; }).join('');
+    const cost = n => Rules.won(n).replace('.0', '') + '원', id = this.tryOn || d.suit, c = Skins.costume(id), own = d.suits.includes(id), wait = this._want ? this._want.split('/')[1] : '', loads = !!wait && !Heroes.cache[wait];
+    $('suits').innerHTML = `<div>${COSTUMES.map(k => `<button type="button" data-suit="${k.id}" title="${k.name}" aria-label="${k.name}" class="${k.id === id ? 'on' : ''}${d.suits.includes(k.id) ? ' own' : ''}${loads && wait === k.id ? ' wait' : ''}"><img src="../pink-vs-rin/assets/ui/${k.id}.png" alt=""></button>`).join('')}</div>` + (!c ? `<p>코스튬 · 눌러서 입어 보기 · 하나에 ${cost(COSTUMES[0].price)}</p>` :
+      `<button type="button" data-suit="${id}" class="line${!own && d.money < c.price ? ' poor' : ''}"><b>${c.name}</b> ${loads && wait === id ? '불러오는 중' : own ? '입는 중 · 누르면 벗기' : d.money < c.price ? `${cost(c.price)} · ${cost(c.price - d.money)} 모자란다` : `한 번 더 누르면 산다 · ${cost(c.price)}`}</button>`);
   },
   // everything stands still: the clock, the guardian and the hatching eggs
   pause(on) { if (on === !!this.paused || on && this.state !== 'play') return; this.paused = on; this.keys = {}; this.axis = null; $('stick').classList.add('hidden'); $('rest').classList.toggle('hidden', !on); $('swap').disabled = !!this.carry; $('swap').textContent = this.carry ? '알을 들고는 캐릭터를 바꿀 수 없다' : '캐릭터 바꾸기'; SFX.click(); if (on) Save.keep(); },
