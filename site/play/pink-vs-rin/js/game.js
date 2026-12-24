@@ -528,7 +528,7 @@ const Game = {
     const px = this.renderer.getPixelRatio();
     PostFX.setSize(Math.floor(window.innerWidth * px), Math.floor(window.innerHeight * px));
     UI.syncQuality();
-    if (auto) UI.toast('GRAPHICS: ' + tier.toUpperCase(), '#3dd6ff');
+    if (auto) UI.toast('화질을 ' + ({ low: '낮음', medium: '보통', high: '최고' })[tier] + '으로 맞췄다', '#3dd6ff');
   }
 };
 
@@ -543,7 +543,7 @@ window.addEventListener('load', async () => {
     const l = document.getElementById('loading');
     if (l) {
       l.classList.remove('hidden');
-      l.textContent = 'SOMETHING BROKE: ' + err.message;
+      l.textContent = '게임을 불러오지 못했어요. 새로고침해 주세요.';
     }
   }
 });
