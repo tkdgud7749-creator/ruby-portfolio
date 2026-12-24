@@ -35,7 +35,7 @@ const UI = {
     });
     this.syncQuality();
 
-    this.el.playbtn.onclick = () => Game.start();
+    this.el.playbtn.onclick = () => { TouchCtl.fullscreen(); Game.start(); };
     document.getElementById('resumebtn').onclick = () => Game.togglePause();
     document.getElementById('quitbtn').onclick = () => Game.quitToMenu();
     document.getElementById('againbtn').onclick = () => Game.toMenuFromGameOver();

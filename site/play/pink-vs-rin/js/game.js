@@ -46,6 +46,7 @@ const Game = {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 
     GFX.mobile = TouchCtl.detect();          // decided before the tier is chosen
+    if (GFX.mobile) for (const k in WEAPONS) WEAPONS[k].desc = WEAPONS[k].desc.replace('(SPACE)', '(점프 버튼)').replace('(SHIFT)', '(회피 버튼)');
     GFX.setTier(U.store('quality') || this.autoTier());
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GFX.q.pixelRatio));
     this.renderer.setSize(window.innerWidth, window.innerHeight);

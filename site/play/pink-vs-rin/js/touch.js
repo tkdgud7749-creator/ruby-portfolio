@@ -25,8 +25,26 @@ const TouchCtl = {
     return coarse && points;
   },
 
+  // phones: hide the browser bars. Android and iPad can do it from the start
+  // button; iPhone Safari cannot, so there we explain the home-screen icon.
+  canFull() { const e = document.documentElement; return e.requestFullscreen || e.webkitRequestFullscreen; },
+  fullscreen() {
+    if (!this.enabled || this.isApp() || document.fullscreenElement || document.webkitFullscreenElement) return;
+    const f = this.canFull(); if (!f) return;
+    try { const r = f.call(document.documentElement, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) { /* stays in the page */ }
+  },
+  isApp() { return !!navigator.standalone || ['standalone', 'fullscreen'].some(m => window.matchMedia('(display-mode: ' + m + ')').matches); },
+  _iphoneHelp() {
+    const btn = document.getElementById('fsbtn'), box = document.getElementById('fshelp'), ua = navigator.userAgent;
+    if (!/iPhone|iPod/.test(ua) || this.canFull() || this.isApp()) return;
+    btn.classList.remove('hidden');
+    document.getElementById('fsapp').classList.toggle('hidden', !/Instagram|FBAN|FBAV|KAKAOTALK|NAVER|Line\/|Threads|Barcelona|Twitter/i.test(ua));
+    btn.onclick = () => box.classList.remove('hidden');
+    box.onclick = e => { if (e.target === box || e.target.closest('button')) box.classList.add('hidden'); };
+  },
+
   init() {
-    this.enabled = this.detect();
+    this.enabled = this.detect(); this._iphoneHelp();
     document.body.classList.toggle('touch', this.enabled);
     if (!this.enabled) return;
 

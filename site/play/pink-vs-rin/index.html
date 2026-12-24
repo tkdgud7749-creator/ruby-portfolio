@@ -17,8 +17,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/ui/pink.png">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="apple-mobile-web-app-title" content="핑크 vs 린">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -82,7 +86,7 @@
     </div>
     <div id="kit"></div>
 
-    <button id="playbtn" class="bigbtn">시작</button>
+    <div class="startrow"><button id="playbtn" class="bigbtn">시작</button><button id="fsbtn" class="hidden" type="button">주소줄 없애기</button></div>
 
     <div class="gfxrow" data-gfx>
       <span class="gfx-label">화질</span>
@@ -128,27 +132,37 @@
     <button id="againbtn" class="bigbtn">다시 하기</button>
   </div>
 
+  <!-- iPhone Safari cannot go full screen by itself -->
+  <div id="fshelp" class="hidden"><div class="box">
+    <b>주소줄 없이 크게 하기</b>
+    <p id="fsapp">이 앱의 메뉴에서 <b>Safari로 열기</b>를 누른다.</p>
+    <p>공유 버튼 <svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> 을 누른다. 안 보이면 <b>⋯</b> 안에 있다.</p>
+    <p><b>홈 화면에 추가</b>를 누른다.</p>
+    <p>홈 화면에 생긴 <b>핑크 vs 린</b> 아이콘으로 연다.</p>
+    <button type="button" class="bigbtn small">알겠어</button>
+  </div></div>
+
   <div id="loading" class="overlay">불러오는 중…</div>
 </div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/SkeletonUtils.js"></script>
-<script src="js/util.js?v=8"></script>
-<script src="js/gfx.js?v=8"></script>
-<script src="js/postfx.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/world.js?v=8"></script>
-<script src="js/fx.js?v=8"></script>
-<script src="js/heroes.js?v=8"></script>
-<script src="js/player.js?v=8"></script>
-<script src="js/enemies.js?v=8"></script>
-<script src="js/weapons.js?v=8"></script>
-<script src="js/skills.js?v=8"></script>
-<script src="js/bosses.js?v=8"></script>
-<script src="js/upgrades.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
-<script src="js/touch.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="js/util.js?v=9"></script>
+<script src="js/gfx.js?v=9"></script>
+<script src="js/postfx.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/world.js?v=9"></script>
+<script src="js/fx.js?v=9"></script>
+<script src="js/heroes.js?v=9"></script>
+<script src="js/player.js?v=9"></script>
+<script src="js/enemies.js?v=9"></script>
+<script src="js/weapons.js?v=9"></script>
+<script src="js/skills.js?v=9"></script>
+<script src="js/bosses.js?v=9"></script>
+<script src="js/upgrades.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
+<script src="js/touch.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body>
 </html>
