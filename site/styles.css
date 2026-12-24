@@ -355,3 +355,18 @@ body[data-mode="prompts"] .tabs, body[data-mode="prompts"] #followers, body[data
 .pcopy { justify-self: end; }
 .pauthor { justify-self: start; font-size: 13px; font-weight: 700; color: var(--muted); }
 .pauthor:hover { color: var(--text); }
+
+/* 미니게임 */
+.tabs a[hidden] { display: none; }
+.games { padding: 20px 0 48px; display: grid; gap: 20px; }
+.games[hidden] { display: none; }
+.game { display: grid; border: 1px solid var(--line); border-radius: var(--r-box); overflow: hidden; background: var(--panel); color: var(--text); text-decoration: none; }
+.game-art { display: block; aspect-ratio: 16 / 9; overflow: hidden; }
+.game-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.game:hover img { transform: scale(1.03); }
+.game-txt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 18px; line-height: 1.55; word-break: keep-all; }
+.game-txt b { font-size: clamp(24px, 4vw, 36px); line-height: 1.2; letter-spacing: -0.02em; }
+.game-txt small { color: var(--muted); font-size: 13px; }
+.game-txt .btn { font-style: normal; margin-top: 4px; }
+@media (min-width: 720px) { .game { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } .game-txt { padding: 28px 32px; } }
+@media print { .games { display: none; } }

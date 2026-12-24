@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>핑크 vs 린 · Liora Solveil 미니게임</title>
+<meta name="description" content="8명 중 한 명을 골라 10분을 버텨라. 보스는 상대 팀. 설치 없이 브라우저에서 바로 플레이.">
+<meta name="theme-color" content="#120812">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Liora Solveil">
+<meta property="og:title" content="핑크 vs 린 · 미니게임">
+<meta property="og:description" content="8명 중 한 명을 골라 10분을 버텨라. 설치 없이 바로 플레이.">
+<meta property="og:url" content="https://liorasolveil.com/play/pink-vs-rin/">
+<meta property="og:image" content="https://liorasolveil.com/play/pink-vs-rin/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/ui/pink.png">
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div id="xpwrap">
+        <div id="xpbar"><div id="xpfill"></div></div>
+        <div id="lvl">LV 1</div>
+      </div>
+      <div id="clock">00:00</div>
+      <div id="counters">
+        <span class="chip" id="c-kills">☠ 0</span>
+        <span class="chip gold" id="c-gold">◉ 0</span>
+        <span class="chip" id="c-wave">WAVE 1</span>
+      </div>
+    </div>
+
+    <div id="bottombar">
+      <div id="hpwrap">
+        <div id="hpbar"><div id="hpfill"></div><span id="hptext">100 / 100</span></div>
+      </div>
+      <div id="loadout"></div>
+      <div id="dashwrap"><div id="dashbar"><div id="dashfill"></div></div><span>회피 · SHIFT</span></div>
+    </div>
+
+    <div id="bosswrap" class="hidden">
+      <img id="bossface" alt="">
+      <div id="bossinfo"><div id="bossline"><span id="bossname"></span><span id="bossmove"></span></div>
+      <div id="bossbar"><div id="bossfill"></div><div id="bossshield"></div></div></div>
+    </div>
+
+    <div id="toasts"></div>
+    <div id="crosshair"></div>
+  </div>
+
+  <!-- ===== TOUCH CONTROLS (only shown on coarse-pointer devices) ===== -->
+  <div id="touchlayer">
+    <div id="stick" class="hidden"><div id="stickknob"></div></div>
+    <div id="touchbtns">
+      <div id="btn-jump" class="tbtn">점프</div>
+      <div id="btn-dash" class="tbtn big">회피</div>
+    </div>
+    <div id="btn-pause" class="tbtn small">II</div>
+  </div>
+
+  <!-- ============ MENU ============ -->
+  <div id="menu" class="overlay">
+    <div class="logo">
+      <span class="l1">핑크</span><span class="l2">vs 린</span>
+      <div class="tagline">몰려오는 놈들을 전부 쓰러뜨려라</div>
+    </div>
+
+    <div id="charpick">
+      <div class="pick-title">캐릭터</div>
+      <div id="chars"></div>
+      <div id="diffs"></div>
+    </div>
+    <div id="kit"></div>
+
+    <button id="playbtn" class="bigbtn">시작</button>
+
+    <div class="gfxrow" data-gfx>
+      <span class="gfx-label">화질</span>
+      <span class="gfx-opt" data-q="low">낮음</span>
+      <span class="gfx-opt" data-q="medium">보통</span>
+      <span class="gfx-opt" data-q="high">최고</span>
+    </div>
+
+    <div class="controls">
+      <b>WASD</b> 이동 · <b>마우스</b> 시점 · <b>SHIFT</b> 회피 · <b>SPACE</b> 점프 · <b>P</b> 멈춤
+      <br><span class="dim">공격은 자동. 보스의 빨간 바닥은 비키고, 노란 바닥은 점프로도 넘는다.</span>
+    </div>
+    <div class="best" id="bestline"></div>
+    <div class="credits"><a href="/#/liora/games">liorasolveil.com</a> · 3D 캐릭터 Tripo AI · <a href="LICENSE.txt" target="_blank" rel="noopener">원본 코드 megabonk (Just-Rice, MIT)</a></div>
+  </div>
+
+  <!-- ============ LEVEL UP ============ -->
+  <div id="levelup" class="overlay hidden">
+    <div class="lu-title">레벨 <span id="lu-lvl">2</span></div>
+    <div class="lu-sub">강화 선택</div>
+    <div id="cards"></div>
+    <div class="lu-foot"><span id="rerollbtn" class="reroll">↻ 다시 뽑기 (<span id="rerolls">1</span>)</span></div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="pause" class="overlay hidden">
+    <div class="lu-title">멈춤</div>
+    <div id="statlist"></div>
+    <div class="gfxrow" data-gfx>
+      <span class="gfx-label">화질</span>
+      <span class="gfx-opt" data-q="low">낮음</span>
+      <span class="gfx-opt" data-q="medium">보통</span>
+      <span class="gfx-opt" data-q="high">최고</span>
+    </div>
+    <button id="resumebtn" class="bigbtn small">계속</button>
+    <button id="quitbtn" class="bigbtn small ghost">처음으로</button>
+  </div>
+
+  <!-- ============ GAME OVER ============ -->
+  <div id="gameover" class="overlay hidden">
+    <div id="go-title">쓰러졌다…</div>
+    <div id="go-stats"></div>
+    <button id="againbtn" class="bigbtn">다시 하기</button>
+  </div>
+
+  <div id="loading" class="overlay">불러오는 중…</div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/SkeletonUtils.js"></script>
+<script src="js/util.js?v=7"></script>
+<script src="js/gfx.js?v=7"></script>
+<script src="js/postfx.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/world.js?v=7"></script>
+<script src="js/fx.js?v=7"></script>
+<script src="js/heroes.js?v=7"></script>
+<script src="js/player.js?v=7"></script>
+<script src="js/enemies.js?v=7"></script>
+<script src="js/weapons.js?v=7"></script>
+<script src="js/skills.js?v=7"></script>
+<script src="js/bosses.js?v=7"></script>
+<script src="js/upgrades.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
+<script src="js/touch.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+</body>
+</html>
