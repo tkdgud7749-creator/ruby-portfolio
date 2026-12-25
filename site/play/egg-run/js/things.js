@@ -82,7 +82,7 @@ const PetLook = {
 const Pets = {
   shown: [],
   // smaller eggs still give a pet you can see; bigger ones give a bigger pet
-  put(i, p) { this.take(i); if (!p) return; const s = World.nests[i], g = new THREE.Group(), b = new THREE.Group(); PetLook[p.kind](b); World.melt(b); g.add(b); b.scale.setScalar(0.8 + 0.8 * Math.log10(p.size) / 4); g.position.set(s.x, 0.15, s.z); const t = new Tag(0.95); t.s.position.y = 3.1 + Math.log10(p.size) * 0.3; t.set('+' + Rules.won(Rules.income(p)), '#ffe27a', '#ffffff'); g.add(t.s); World.base.add(g); this.shown[i] = { g, b, t, p: Math.random() * 9 }; },
+  put(i, p) { this.take(i); if (!p) return; const s = World.nests[i], g = new THREE.Group(), b = new THREE.Group(); PetLook[p.kind](b); if (!b.userData.model) World.melt(b); g.add(b); b.scale.setScalar(0.8 + 0.8 * Math.log10(p.size) / 4); g.position.set(s.x, 0.15, s.z); const t = new Tag(0.95); t.s.position.y = 3.1 + Math.log10(p.size) * 0.3; t.set('+' + Rules.won(Rules.income(p)), '#ffe27a', '#ffffff'); g.add(t.s); World.base.add(g); this.shown[i] = { g, b, t, p: Math.random() * 9 }; },
   // a small picture of an animal for the book, drawn once
   photo(id) {
     this.pics = this.pics || {}; if (this.pics[id]) return this.pics[id];
@@ -91,7 +91,7 @@ const Pets = {
     const a = R.getClearAlpha(), was = R.getRenderTarget(), sh = R.shadowMap.autoUpdate, c = document.createElement('canvas'), buf = new Uint8Array(n * n * 4); R.shadowMap.autoUpdate = false; R.setClearAlpha(0); R.setRenderTarget(T); R.clear(); R.render(S, cam); R.readRenderTargetPixels(T, 0, 0, n, n, buf); R.setRenderTarget(was); R.setClearAlpha(a); R.shadowMap.autoUpdate = sh; T.dispose();
     c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n); for (let y = 0; y < n; y++) d.data.set(buf.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4); x.putImageData(d, 0, 0); return this.pics[id] = c.toDataURL();
   },
-  take(i) { const o = this.shown[i]; if (o) { World.base.remove(o.g); o.b.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); o.t.drop(); this.shown[i] = null; } },
+  take(i) { const o = this.shown[i]; if (o) { World.base.remove(o.g); o.b.traverse(m => { if (m.isMesh && !m.userData.shared) { m.geometry.dispose(); m.material.dispose(); } }); o.t.drop(); this.shown[i] = null; } },
   update(dt) { for (const o of this.shown) if (o) { o.p += dt; const h = Math.abs(Math.sin(o.p * 3)); o.b.position.y = h * 0.35; o.b.rotation.y = Math.sin(o.p * 0.7) * 0.6; o.b.rotation.z = Math.sin(o.p * 3) * 0.05; } }
 };
 
@@ -115,7 +115,7 @@ function strut(o, k, move, angry, T) {
   o.feet.forEach((f, i) => { const a = k + i * Math.PI; f.position.z = 0.2 + (move ? Math.sin(a) * 1.3 : 0); f.position.y = move ? Math.max(0, Math.cos(a)) * 0.9 : 0; });
   if (o.hz === undefined) o.hz = o.head.position.z;
   o.body.position.y = move ? Math.abs(Math.sin(k)) * 0.5 : 0; o.body.rotation.z = move ? Math.sin(k) * 0.13 : 0; o.head.position.z = o.hz + (move ? Math.sin(k * 2) * 0.45 : 0);
-  const flap = angry ? 0.75 + Math.sin(T * 26) * 0.6 : move ? 0.15 : 0.03; o.wings[0].rotation.z = -flap; o.wings[1].rotation.z = flap; o.brow.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (angry ? 0.5 : -0.12); });
+  const flap = angry ? 0.75 + Math.sin(T * 26) * 0.6 : move ? 0.15 : 0.03; const arm = o.soft ? flap * 0.4 : flap; o.wings[0].rotation.z = -arm; o.wings[1].rotation.z = arm; o.brow.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (angry ? 0.5 : -0.12); });
 }
 
 /* ---------- the guardian ---------- */
@@ -129,7 +129,7 @@ const Guard = {
   // asleep on its eggs: how every guardian looks from the zone next door
   sit(o) { strut(o, 0, false, false, 0); o.g.position.set(0, 0.5, ZONE.nestZ); o.g.rotation.y = 0; o.body.position.y = -1.5; o.body.rotation.x = 0; o.head.rotation.x = 0.12; o.feet.forEach(f => { f.visible = false; }); },
   // the guardian of zone i takes over
-  wake(i) { if (this.g) this.sit(this); Object.assign(this, { g: 0, body: 0, head: 0, wings: 0, feet: 0, brow: 0, hz: 0, top: 0 }, this.all[i]); this.bang.s.position.y = this.top + 2; this.g.add(this.bang.s); this.reset(); },
+  wake(i) { if (this.g) this.sit(this); Object.assign(this, { g: 0, body: 0, head: 0, wings: 0, feet: 0, brow: 0, hz: 0, top: 0 }, this.all[i]); this.bang.s.position.y = this.top + 2; this.g.add(this.bang.s); this.reset(); Models.zone(i); },
   reset() { this.pos.set(0, 0, ZONE.nestZ); this.state = 'nest'; this.t = 0; this.face = 0; if (this.egg) { this.egg = null; } this.goal = null; },
 
   // carrying an egg back: nothing may be stolen until it sits down again

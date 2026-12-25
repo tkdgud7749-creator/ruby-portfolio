@@ -68,7 +68,7 @@ const Enemies = {
   _recycle(e) {
     if (e.isBoss) { if (!e.gone) this.scene.remove(e.mesh); return; }      // a beaten boss stays down for a moment, Bosses clears it
     this.scene.remove(e.mesh);
-    e.mesh.visible = false;
+    e.mesh.visible = false; if (Villains.old(e.mesh)) return;
     (this.pools[e.poolId] || (this.pools[e.poolId] = [])).push(e.mesh);
   },
 

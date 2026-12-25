@@ -73,26 +73,35 @@ const VILLAINS = {
 };
 
 const Villains = {
-  cache: {}, mats: {},
+  cache: {}, mats: {}, models: {}, wait: {},
+  // sculpted models, one file for each map and kind; until they have arrived (or when they cannot be read) the shapes below stand in
+  load(stage) {
+    return this.wait[stage] = this.wait[stage] || Promise.all(Object.keys(VILLAINS[stage]).map(id => new Promise(ok => new THREE.GLTFLoader().load('assets/villains/' + stage + '_' + id + '.glb', g => {
+      const part = n => g.scene.getObjectByName(n), leg = n => part(n) && { geo: part(n).geometry, at: part(n).position }, legs = [leg('legL'), leg('legR')];
+      this.models[stage + ':' + id] = { d: VILLAINS[stage][id], body: part('body').geometry, rim: part('rim').geometry, map: part('body').material.map, legs: legs[0] && legs[1] ? legs : null }; if (Game.renderer) Game.renderer.initTexture(part('body').material.map); ok();
+    }, undefined, () => ok())))).then(() => { this.cache = {}; if (World.id === stage) Enemies.pools = {}; });
+  },
+  old(mesh) { const u = mesh.userData; return !!u.baked && !u.model && !!this.models[u.key]; },       // made before its model arrived
   // shapes are built once for each map and kind; every monster gets its own body colour so that it can flash
   kit(stage, id) {
-    const key = stage + ':' + id; if (this.cache[key]) return this.cache[key];
-    const d = VILLAINS[stage][id], q = new Shape(); d.make(q); const body = q.geometry(), k = this.cache[key] = { d, body, rim: Shape.rim(body, 0.07) };
+    const key = stage + ':' + id; if (this.cache[key]) return this.cache[key]; const M = this.models[key];
+    const d = VILLAINS[stage][id], q = new Shape(); if (!M) d.make(q); const body = M ? M.body : q.geometry(), k = this.cache[key] = M ? { d, body, rim: M.rim, map: M.map, legs: M.legs, model: true } : { d, body, rim: Shape.rim(body, 0.07) };
     if (d.wing) { const w = new Shape(); w.box(0.5, 0.07, 0.5, d.wing[0], 0.25, 0, 0); w.box(0.42, 0.07, 0.36, d.wing[1], 0.66, 0.03, -0.04); w.box(0.2, 0.06, 0.2, d.wing[0], 0.94, 0.05, -0.08); k.wing = w.geometry(); }
     return k;
   },
   mat(hex) { return this.mats[hex] || (this.mats[hex] = GFX.mat(hex)); },
   get wingMat() { return this._wing || (this._wing = GFX.mat(0xffffff, { vertexColors: true, side: THREE.DoubleSide })); },
-  get rims() { const m = hex => new THREE.MeshBasicMaterial({ color: GFX.col(hex), side: THREE.BackSide, fog: false }); return this._rims || (this._rims = { plain: m(0xfff4e0), elite: m(0xffc81e) }); },
+  get rims() { const m = hex => { const r = new THREE.MeshBasicMaterial({ color: GFX.col(hex), side: THREE.BackSide, fog: false }); r.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 + 0.45 / length( mvPosition.xyz ) ), 1.0 );'); }; return r; };       // drawn a little further away, so that it only shows around the outside
+    return this._rims || (this._rims = { plain: m(0xfff4e0), elite: m(0xffc81e) }); },
   legGeo: null,
 
   build(stage, id) {
-    const k = this.kit(stage, id), d = k.d, g = new THREE.Group(), body = new THREE.Mesh(k.body, GFX.mat(0xffffff, { vertexColors: true, flatShading: false, roughness: 0.8 })), rim = new THREE.Mesh(k.rim, this.rims.plain); body.castShadow = true; g.add(rim, body);
-    this.legGeo = this.legGeo || new THREE.BoxGeometry(0.24, 0.42, 0.24); const legs = [-1, 1].map(s => { const l = new THREE.Mesh(this.legGeo, this.mat(d.leg)); l.position.set(s * 0.28, 0.22, 0); l.castShadow = true; g.add(l); return l; });
-    let wings = null; if (k.wing) wings = [-1, 1].map(s => { const w = new THREE.Mesh(k.wing, this.wingMat); w.position.set(s * 0.32, 0.95, 0); w.scale.x = s; w.castShadow = true; g.add(w); return w; });
+    const k = this.kit(stage, id), d = k.d, g = new THREE.Group(), skin = GFX.mat(0xffffff, k.model ? { map: k.map, flatShading: false, roughness: 0.75 } : { vertexColors: true, flatShading: false, roughness: 0.8 }), body = new THREE.Mesh(k.body, skin), rim = new THREE.Mesh(k.rim, this.rims.plain); body.castShadow = true; g.add(rim, body);
+    this.legGeo = this.legGeo || new THREE.BoxGeometry(0.24, 0.42, 0.24); const legs = k.model ? k.legs && k.legs.map(q => { const l = new THREE.Mesh(q.geo, skin); l.position.copy(q.at); l.castShadow = true; g.add(l); return l; }) : [-1, 1].map(s => { const l = new THREE.Mesh(this.legGeo, this.mat(d.leg)); l.position.set(s * 0.28, 0.22, 0); l.castShadow = true; g.add(l); return l; });
+    let wings = null; if (k.wing) wings = [-1, 1].map(s => { const w = new THREE.Mesh(k.wing, this.wingMat); w.position.set(s * (k.model ? 0.42 : 0.32), 0.95, 0); w.scale.x = s; w.castShadow = true; g.add(w); return w; });
     const blob = GFX.blob(0.72, 0.2); if (this.blobGeo) { blob.geometry.dispose(); blob.geometry = this.blobGeo; } else this.blobGeo = blob.geometry; blob.scale.setScalar(0.72); g.add(blob);
     g.rotation.order = 'YXZ';       // yaw first, so a swimming lean tips the nose down whichever way it faces
-    g.userData = { body, rim, legs, wings, blob, extras: [], baseColor: d.c, baked: true }; return g;
+    g.userData = { body, rim, legs, wings, blob, extras: [], baseColor: d.c, baked: true, model: !!k.model, key: stage + ':' + id }; return g;
   },
   // resting colour of a body: white lets the baked colours through
   rest(e) { const u = e.mesh.userData, m = u.body.material; if (!u.baked) return GFX.setCol(m.color, e.elite ? 0xffd23d : u.baseColor); m.color.setScalar(1); GFX.setCol(m.emissive, e.elite ? 0x5a3c00 : 0); u.rim.material = e.elite ? this.rims.elite : this.rims.plain; },

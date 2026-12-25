@@ -56,6 +56,12 @@ const Karts = {
 
   wheel(K, r, w) { const S = Shape, P = [[S.cyl(r, r, w * 0.62, 26), 0x26272f, 0, 0, 0, { rz: Math.PI / 2 }], [S.tor(r - w * 0.19, w * 0.19, 26), 0x26272f, w * 0.31, 0, 0, { ry: Math.PI / 2 }], [S.tor(r - w * 0.19, w * 0.19, 26), 0x26272f, -w * 0.31, 0, 0, { ry: Math.PI / 2 }]]; for (const e of [-1, 1]) { P.push([S.cyl(r * 0.6, r * 0.6, 0.05, 22), K.rim, e * w * 0.42, 0, 0, { rz: Math.PI / 2 }], [S.cyl(r * 0.24, r * 0.24, 0.1, 16), K.hub, e * w * 0.45, 0, 0, { rz: Math.PI / 2 }]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; P.push([S.box(0.07, r * 0.3, 0.09), 0x26272f, e * w * 0.44, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, { rx: a }]); } } for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P.push([S.box(w * 0.66, 0.05, 0.08), 0x34363f, 0, Math.cos(a) * r, Math.sin(a) * r, { rx: a }]); } return S.melt(P); },
 
+  // the real models (Tripo): one body and four wheels each. Without them the simple shapes above are used.
+  models: {}, wait: {},
+  load(id) { return this.models[id] ? Promise.resolve() : this.wait[id] = this.wait[id] || new Promise((ok, no) => new THREE.GLTFLoader().load('assets/karts/' + id + '.glb', g => { const m = this.models[id] = { w: {} }; g.scene.traverse(o => { if (!o.isMesh) return; if (o.name === 'body') { m.body = o.geometry; m.map = o.material.map; m.map.anisotropy = 4; } else m.w[o.name] = { g: o.geometry, p: o.position.clone() }; }); ok(); }, undefined, e => { delete this.wait[id]; no(e); })); },
+  // where the driver's hips go [height, forward]; where the flames come out
+  seat: {}, outlet: {},
+
   cache: {},
   shapes(id) { return this.cache[id] || (this.cache[id] = { body: Shape.melt(this.make[id](KART[id])), front: this.wheel(KART[id], 0.46, 0.42), rear: this.wheel(KART[id], 0.54 * (KART[id].big || 1), 0.52) }); }
 };
@@ -63,14 +69,17 @@ const Karts = {
 /* ---------- one kart on the road, as you see it ---------- */
 class Ride {
   constructor(id, skin, env) {
-    this.id = id; const G = this.group = new THREE.Group(), K = KART[id], C = Karts.shapes(id), B = this.body = new THREE.Group(); G.add(B); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.05, envMap: env || null, envMapIntensity: 0.55 }); this.tyre = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMap: env || null, envMapIntensity: 0.3 });
-    const m = new THREE.Mesh(C.body, this.mat); m.castShadow = m.receiveShadow = true; B.add(m); this.wheels = []; const R = 0.54 * (K.big || 1); for (const [x, y, z, g, f] of [[1.0, 0.46, 1.22, C.front, 1], [-1.0, 0.46, 1.22, C.front, 1], [1.06, R, -1.2, C.rear, 0], [-1.06, R, -1.2, C.rear, 0]]) { const h = new THREE.Group(), w = new THREE.Mesh(g, this.tyre); h.position.set(x, y, z); w.castShadow = true; h.add(w); G.add(h); this.wheels.push({ h, w, f, r: f ? 0.46 : R }); }
+    this.id = id; const G = this.group = new THREE.Group(), K = KART[id], M = this.model = Karts.models[id], C = M ? null : Karts.shapes(id), B = this.body = new THREE.Group(); G.add(B); this.wheels = [];
+    const paint = (r, e) => new THREE.MeshStandardMaterial(Object.assign({ roughness: r, metalness: 0.05, envMap: env || null, envMapIntensity: e }, M ? { map: M.map } : { vertexColors: true })); this.mat = paint(M ? 0.36 : 0.3, 0.55); this.tyre = paint(0.7, 0.3);
+    const m = new THREE.Mesh(M ? M.body : C.body, this.mat); m.castShadow = m.receiveShadow = true; B.add(m); const R = 0.54 * (K.big || 1);
+    const W = M ? ['fl', 'fr', 'rl', 'rr'].map((n, i) => { const w = M.w[n]; return [w.p.x, w.p.y, w.p.z, w.g, i < 2 ? 1 : 0, w.p.y]; }) : [[1.0, 0.46, 1.22, C.front, 1, 0.46], [-1.0, 0.46, 1.22, C.front, 1, 0.46], [1.06, R, -1.2, C.rear, 0, R], [-1.06, R, -1.2, C.rear, 0, R]];
+    for (const [x, y, z, g, f, r] of W) { const h = new THREE.Group(), w = new THREE.Mesh(g, this.tyre); h.position.set(x, y, z); w.castShadow = true; h.add(w); G.add(h); this.wheels.push({ h, w, f, r }); }
     // flames of the booster
     this.fire = []; const fg = Ride.flame || (Ride.flame = [[0.3, 1.9, 0x38a8ff], [0.17, 1.25, 0xffffff]].map(([r, h, c]) => { const g = new THREE.ConeGeometry(r, h, 12, 1, true); g.translate(0, h / 2, 0); g.rotateX(-Math.PI / 2); return [g, new THREE.MeshBasicMaterial({ color: C3(c), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })]; }));
-    for (const p of Karts.pipes[id] || [[0.36, 0.66, -1.85], [-0.36, 0.66, -1.85]]) { const f = new THREE.Group(); for (const [g, q] of fg) f.add(new THREE.Mesh(g, q)); f.position.set(...p); f.visible = false; B.add(f); this.fire.push(f); }
+    for (const p of (M && Karts.outlet[id]) || Karts.pipes[id] || [[0.36, 0.66, -1.85], [-0.36, 0.66, -1.85]]) { const f = new THREE.Group(); for (const [g, q] of fg) f.add(new THREE.Mesh(g, q)); f.position.set(...p); f.visible = false; B.add(f); this.fire.push(f); }
     this.sit(id, skin); this.spin = 0; this.lean = 0; this.pitch = 0;
   }
-  sit(id, skin) { if (this.hero) { this.seat.remove(this.hero.group); for (const m of this.hero.mats) m.dispose(); } const s = this.seat = this.seat || new THREE.Group(); if (!s.parent) this.body.add(s); const h = this.hero = Heroes.create(id, 0.82, skin); s.add(h.group); h.sit(); const p = h.where('Hips', new THREE.Vector3()); s.worldToLocal(p); h.group.position.set(-p.x, 0.94 - p.y, -0.5 - p.z); for (const m of h.mats) m.roughness = 0.75; }
+  sit(id, skin) { if (this.hero) { this.seat.remove(this.hero.group); for (const m of this.hero.mats) m.dispose(); } const s = this.seat = this.seat || new THREE.Group(); if (!s.parent) this.body.add(s); const h = this.hero = Heroes.create(id, 0.82, skin); s.add(h.group); h.sit(); const p = h.where('Hips', new THREE.Vector3()); s.worldToLocal(p); const at = this.model && Karts.seat[id] || [0.94, -0.5]; h.group.position.set(-p.x, at[0] - p.y, at[1] - p.z); for (const m of h.mats) m.roughness = 0.75; }
   // k = the kart in the rules, a = position between two steps
   show(k, x, y, z, h, slope, dt, t) {
     const G = this.group; G.position.set(x, y, z); G.rotation.order = 'YXZ'; this.pitch += (-Math.atan(slope) - this.pitch) * Math.min(1, dt * 12); G.rotation.set(this.pitch, h, 0); const st = k.dir ? -k.slip * 0.6 : k.st * 0.42; this.spin += k.v * dt;
@@ -87,3 +96,4 @@ Hero.prototype.sit = function () {
   for (const s of ['Left', 'Right']) { const e = s === 'Left' ? 1 : -1; for (const [a, b, x, y, z] of [[s + 'UpLeg', s + 'Leg', e * 0.16, 0.12, 1], [s + 'Leg', s + 'Foot', e * 0.02, -0.55, 0.85], [s + 'Arm', s + 'ForeArm', e * 0.34, -0.62, 0.72], [s + 'ForeArm', s + 'Hand', -e * 0.42, 0.26, 0.9]]) {
     const A = this.bones[a], B = this.bones[b]; if (!A || !B) continue; A.getWorldPosition(v[0]); B.getWorldPosition(v[1]); v[1].sub(v[0]).normalize(); v[2].set(x, y, z).normalize().applyQuaternion(gq); q[0].setFromUnitVectors(v[1], v[2]); A.getWorldQuaternion(q[1]); q[0].multiply(q[1]); A.parent.getWorldQuaternion(q[2]).invert(); A.quaternion.copy(q[2].multiply(q[0])); A.updateMatrixWorld(true); } }
 };
+{ const was = Heroes.ready; Heroes.ready = function (id, skin) { return Promise.all([was.call(this, id, skin), Karts.load(id).catch(e => console.warn('kart', e))]); }; }

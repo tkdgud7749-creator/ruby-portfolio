@@ -181,9 +181,10 @@ const Stage = {
   idx: 0, course: COURSES[0], wait: 0, t: 0,
 
   // the menu already stands on the first map of the next run
-  prepare() { this.course = COURSES[(U.store('course') || 0) % COURSES.length]; this.idx = 0; this.wait = 0; if (World.id !== this.course[0]) this.load(this.course[0]); },
+  prepare() { this.course = COURSES[(U.store('course') || 0) % COURSES.length]; this.idx = 0; this.wait = 0; if (World.id !== this.course[0]) this.load(this.course[0]); else this.cast(World.id); },
   begin() { this.prepare(); U.store('course', ((U.store('course') || 0) + 1) % COURSES.length); },
-  load(id) { World.load(id); Enemies.pools = {}; if (Game.renderer) Game.renderer.compile(Game.scene, Game.camera); },
+  load(id) { World.load(id); Enemies.pools = {}; this.cast(id); if (Game.renderer) Game.renderer.compile(Game.scene, Game.camera); },
+  cast(id) { Villains.load(id).then(() => { const n = this.course[this.course.indexOf(id) + 1]; if (n && World.id === id) Villains.load(n); }); },       // the sculpted monsters of this map, then those of the next
   last() { return this.idx === 3; },
 
   bossDown(n) { if (n < 3) { this.wait = 4.2; Loot.magnetize(); } },      // everything on the ground flies to you before you leave

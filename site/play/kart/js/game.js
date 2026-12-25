@@ -36,8 +36,9 @@ const Game = {
   },
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.px); this.renderer.setSize(w, h, false); PostFX.setSize(Math.floor(w * this.px), Math.floor(h * this.px)); this.cam.aspect = w / h; Dust.m.material.uniforms.h.value = h * this.px * 0.8; this.fov0 = w < h ? 78 : 62; },
 
-  setMap(id) {
-    if (this.course && this.course.map.id === id) return; const m = MAPS.find(m => m.id === id); this.course = this.courses[id] || (this.courses[id] = new Course(m)); World.build(this.course); Dust.clear(); Save.d.map = id;
+  setMap(id, again) {
+    if (this.course && this.course.map.id === id && !again) return; if (!Props.all(id) && !again) Props.load(id).then(() => { if (this.course.map.id !== id) return; if (this.state === 'menu') this.setMap(id, true); else World.old = true; });       // built once more when the models are here
+    World.old = false; const m = MAPS.find(m => m.id === id); this.course = this.courses[id] || (this.courses[id] = new Course(m)); World.build(this.course); Dust.clear(); Save.d.map = id;
     // the sky and the ground colour, mirrored in the paint of the karts
     if (this.envT) this.envT.dispose(); const pm = new THREE.PMREMGenerator(this.renderer), s = new THREE.Scene(), T = World.T, sky = new THREE.Mesh(new THREE.SphereGeometry(40, 16, 12), new THREE.MeshBasicMaterial({ color: C3(T.top), side: THREE.BackSide })), low = new THREE.Mesh(new THREE.CylinderGeometry(38, 38, 16, 20, 1, true), new THREE.MeshBasicMaterial({ color: C3(T.low), side: THREE.BackSide })), gr = new THREE.Mesh(new THREE.CircleGeometry(38, 20), new THREE.MeshBasicMaterial({ color: C3(T.ground[0]) })), lamp = new THREE.Mesh(new THREE.BoxGeometry(22, 1, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.9, 1.9) })); low.position.y = 4; gr.rotation.x = -Math.PI / 2; gr.position.y = -5; lamp.position.set(6, 26, 4); s.add(sky, low, gr, lamp); const tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping; this.envT = pm.fromScene(s, 0.02); this.renderer.toneMapping = tm; this.env = this.envT.texture; pm.dispose(); for (const o of [sky, low, gr, lamp]) { o.geometry.dispose(); o.material.dispose(); }
     for (const r of this.rides) { r.mat.envMap = r.tyre.envMap = this.env; r.mat.needsUpdate = r.tyre.needsUpdate = true; } this.miniMake();
@@ -70,7 +71,7 @@ const Game = {
   pickMap(id) { if (id === Save.d.map) return; this.setMap(id); Save.keep(); this.fly = 0; this.menuDraw(); },
 
   /* ---------- a race ---------- */
-  async start() {
+  async start() { if (World.old) this.setMap(this.course.map.id, true);
     if (this.busy) return; this.busy = true; const me = Save.d.hero; if (this.tryOn) await this.look(me); this.say('불러오는 중', 60000); await Promise.all(CAST.map(id => Heroes.ready(id, Wallet.worn(id)).catch(() => 0))); this.busy = false; $('say').className = '';
     const R = this.race = new Race(this.course, me); for (const r of this.rides) if (r !== this.mine) { this.scene.remove(r.group); r.dispose(); } this.rides = R.karts.filter(k => Heroes.cache[k.id]).map(k => { const r = k === R.me ? this.mine : new Ride(k.id, Wallet.worn(k.id), this.env); r.k = k; r.p = r.q = null; if (!r.group.parent) this.scene.add(r.group); return r; });
     this.state = 'race'; this.acc = 0; this.said = 0; this.shake = 0; this.fovK = 0; this.yaw = R.me.a; this.paid = false; this.held = {}; Dust.clear(); document.body.classList.add('racing'); for (const [k, h] of [['menu', 1], ['hud', 0], ['end', 1], ['rest', 1]]) $(k).classList.toggle('hidden', !!h); $('split').textContent = ''; $('rank').className = ''; Music.play(null); this.camAt = null; this.endOn = 0; this.numbers(true);
