@@ -381,3 +381,4 @@ body.jp { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans 
 
 /* 유튜브 재생 화면: 안쪽 설정 버튼이 오른쪽 재생 버튼과 겹치지 않게 가로 화면에서는 양옆을 비운다 */
 @media (orientation: landscape) { .stage.yt { width: min(100vw - 132px, calc(100dvh * var(--a))); height: min(100dvh, calc((100vw - 132px) / var(--a))); } }
+.stage.yt .embed { background: #000; }
