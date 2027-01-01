@@ -26,7 +26,7 @@
       audience: '누가 보나요', age: '연령', gender: '성별', disclosed: '(공개 기준)', country: '국가', F: '여성', M: '남성',
       topWorks: '대표 작품', collabs: '브랜드 협업', withBrands: '함께한 브랜드', toolsUsed: '제작 플랫폼', model: '생성 모델', services: '제작 상품', process: '진행 과정',
       steps: ['문의·브리프', '기획안 제안', '제작', '수정·컨펌', '발행·리포트'], faq: '자주 묻는 질문',
-      ctaH: '함께 만들어 볼까요?', ctaP: '브랜드·제품 소개와 원하시는 일정만 보내 주세요.', pdf: 'PDF로 저장', src: '수치는 인스타그램 공식 API 기준',
+      ctaH: '함께 만들어 볼까요?', ctaP: '브랜드·제품 소개와 원하시는 일정만 보내 주세요.', pdf: 'PDF로 저장', src: '수치는 인스타그램 공식 API 기준', srcYt: '수치는 유튜브 공개 정보 기준',
       mainCast: '주요 인물', cast: '등장인물', shortCast: '단편 등장인물',
       promptShow: '프롬프트 보기', promptHide: '프롬프트 접기', copy: '복사', promptCopied: '프롬프트를 복사했어요', noPrompts: '아직 등록된 프롬프트가 없어요.',
     },
@@ -50,7 +50,7 @@
       audience: 'Audience', age: 'Age', gender: 'Gender', disclosed: '(disclosed)', country: 'Country', F: 'Female', M: 'Male',
       topWorks: 'Top works', collabs: 'Brand collaborations', withBrands: 'Brands', toolsUsed: 'Platforms', model: 'Generation model', services: 'Packages', process: 'How we work',
       steps: ['Inquiry & brief', 'Proposal', 'Production', 'Revisions', 'Publish & report'], faq: 'FAQ',
-      ctaH: "Let's make something together.", ctaP: 'Send us your brand, product and timeline.', pdf: 'Save as PDF', src: 'Figures from the official Instagram API',
+      ctaH: "Let's make something together.", ctaP: 'Send us your brand, product and timeline.', pdf: 'Save as PDF', src: 'Figures from the official Instagram API', srcYt: 'Figures from public YouTube data',
       mainCast: 'Main cast', cast: 'Cast', shortCast: 'Other characters',
       promptShow: 'Show prompt', promptHide: 'Hide prompt', copy: 'Copy', promptCopied: 'Prompt copied', noPrompts: 'No prompts yet.',
     },
@@ -74,7 +74,7 @@
       audience: '視聴者層', age: '年齢', gender: '性別', disclosed: '（公開分）', country: '国', F: '女性', M: '男性',
       topWorks: '代表作品', collabs: 'ブランドコラボ', withBrands: 'コラボ実績', toolsUsed: '制作プラットフォーム', model: '生成モデル', services: '制作プラン', process: '制作の流れ',
       steps: ['お問い合わせ・ブリーフ', '企画のご提案', '制作', '修正・確認', '公開・レポート'], faq: 'よくある質問',
-      ctaH: '一緒に作りませんか？', ctaP: 'ブランド・商品の概要とご希望の日程をお送りください。', pdf: 'PDFで保存', src: '数値はInstagram公式APIに基づきます',
+      ctaH: '一緒に作りませんか？', ctaP: 'ブランド・商品の概要とご希望の日程をお送りください。', pdf: 'PDFで保存', src: '数値はInstagram公式APIに基づきます', srcYt: '数値はYouTubeの公開情報に基づきます',
       mainCast: '主な登場人物', cast: '登場人物', shortCast: '短編の登場人物',
       promptShow: 'プロンプトを見る', promptHide: 'プロンプトを閉じる', copy: 'コピー', promptCopied: 'プロンプトをコピーしました', noPrompts: 'まだプロンプトがありません。',
     },
@@ -121,6 +121,7 @@
   const ICON = {
     instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM16 2H8a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V8a6 6 0 0 0-6-6zm4.2 14a4.2 4.2 0 0 1-4.2 4.2H8A4.2 4.2 0 0 1 3.8 16V8A4.2 4.2 0 0 1 8 3.8h8A4.2 4.2 0 0 1 20.2 8z"/></svg>',
     facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.4V14h2.7v8z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 4.5h14a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H5A3.5 3.5 0 0 1 1.5 16V8A3.5 3.5 0 0 1 5 4.5zM10 8.6v6.8l5.8-3.4z"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
   };
 
@@ -401,7 +402,7 @@
         ${thumb(it, undefined, wide)}
         ${ranked && i < 3 && it.views != null ? `<span class="rank">${lang === 'ko' ? (i + 1) : '#' + (i + 1)}</span>` : ''}
         ${it.ad && it.brand ? `<span class="tag brand">${esc(it.brand)}</span>` : ''}
-        <span class="tag pf">${it.platform === 'x' ? 'X' : 'IG'}</span>
+        <span class="tag pf">${{ x: 'X', youtube: 'YT' }[it.platform] || 'IG'}</span>
         <span class="meta">
           ${b ? `<span class="badges">${b}</span>` : ''}
           ${e ? `<span class="ep">${esc(e)}</span>` : ''}
@@ -414,7 +415,7 @@
   function renderGrid(items, emptyMsg, ranked) {
     stopPreview();
     list = items;
-    const wide = !ranked && mostlyWide(items);
+    const wide = ranked ? items.length > 0 && items.every(isWide) : mostlyWide(items);
     setWide(wide);
     if (!items.length) { $('#grid').innerHTML = `<p class="empty">${emptyMsg}</p>`; return; }
     $('#grid').innerHTML = items.map((it, i) => cardHtml(it, i, { ranked, wide, epFull: ranked })).join('');
@@ -609,7 +610,7 @@
         <h3>${t('ctaH')}</h3>
         <p>${t('ctaP')}</p>
         <div class="kit-btns"><button class="btn" type="button" data-contact>${t('contact')}</button><button class="btn ghost" type="button" data-print>${t('pdf')}</button></div>
-        <p class="src">${t('src')} · ${esc(asOf)}</p>
+        <p class="src">${t((ch.followers || []).some((f) => f.key === 'youtube') ? 'srcYt' : 'src')} · ${esc(asOf)}</p>
       </div>`;
   }
   $('#kit').addEventListener('click', (e) => {
@@ -642,9 +643,11 @@
     $('#pnext').disabled = i === list.length - 1;
 
     const fb = $('#fallback');
-    $('#stage').classList.toggle('emb', !it.video && it.platform === 'instagram' && !!it.code);
+    $('#stage').classList.toggle('emb', !it.video && ['instagram', 'youtube'].includes(it.platform) && !!it.code);
+    $('#stage').classList.toggle('yt', it.platform === 'youtube');
     if (it.video) {
       fb.hidden = true;
+      fb.innerHTML = '';
       video.hidden = false;
       video.poster = it.thumb || '';
       video.src = it.video;
@@ -661,8 +664,13 @@
         fb.innerHTML = `<iframe class="embed" src="https://www.instagram.com/reel/${encodeURIComponent(it.code)}/embed/" allow="autoplay; encrypted-media; fullscreen" allowfullscreen scrolling="no" loading="eager"></iframe>`;
         return;
       }
+      if (it.platform === 'youtube' && it.code) {
+        // 유튜브는 어느 사이트에서 재생하는지(Referer)를 알려 줘야 재생된다 → 이 프레임만 예외로 보낸다
+        fb.innerHTML = `<iframe class="embed" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.code)}?autoplay=1&playsinline=1&rel=0" title="${esc(it.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        return;
+      }
       const msg = feed.demo ? t('demoVid') : t('onlyOrig');
-      fb.innerHTML = `${thumb(it, '')}<p>${msg}</p>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${t('viewOn', it.platform === 'x' ? 'X' : 'Instagram')}</a>` : ''}`;
+      fb.innerHTML = `${thumb(it, '')}<p>${msg}</p>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${t('viewOn', { x: 'X', youtube: 'YouTube' }[it.platform] || 'Instagram')}</a>` : ''}`;
     }
   }
 
@@ -690,6 +698,7 @@
     video.pause();
     video.removeAttribute('src');
     video.load();
+    $('#fallback').innerHTML = ''; // 임베드 소리가 닫은 뒤에도 나지 않게
     $('#player').hidden = true;
     document.body.style.overflow = '';
     cur = -1;

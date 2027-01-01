@@ -154,6 +154,20 @@
       "theme": "dark"
     },
     {
+      "key": "youtube",
+      "name": "첫술극장",
+      "aliases": ["유튜브", "첫술"],
+      "tagline": "YouTube",
+      "avatar": "",
+      "youtube": {
+        "handle": "cheotsul",
+        "channelId": "UCATuWvYtqiMM5aFUt2AXF1w"
+      },
+      "seriesOrder": ["첫술"],
+      "seriesKeywords": { "첫술": ["첫술"] },
+      "theme": "dark"
+    },
+    {
       "key": "prompts",
       "name": "프롬프트",
       "mode": "prompts",

@@ -267,6 +267,44 @@ async function fetchIgEmbed(code, link) {
   };
 }
 
+// ---------- YouTube (공개 정보, 키 없음) ----------
+// 영상은 공식 RSS(최근 15개), 구독자·프로필 사진은 채널 페이지에서 읽는다. 둘 중 하나가 막혀도 나머지는 갱신한다
+async function fetchYouTube(ch) {
+  const y = ch.youtube;
+  const out = { items: null, complete: false, followers: null, avatarSrc: null };
+  try {
+    const r = await fetch(`https://www.youtube.com/@${y.handle}?hl=en`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36', 'Accept-Language': 'en' } });
+    const html = await r.text();
+    const m = html.match(/"([\d.,]+)\s*([KMB]?) subscribers?\b/);
+    if (m) out.followers = Math.round(Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[2]] || 1));
+    else log(`${ch.key}: 유튜브 구독자 수를 찾지 못함(${r.status}) → 이전 값 유지`);
+    out.avatarSrc = (html.match(/<meta property="og:image" content="([^"]+)"/) || [])[1] || null;
+  } catch (e) { log(`${ch.key} 유튜브 채널 페이지 실패`, e.message); }
+  try {
+    const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${y.channelId}`);
+    if (!r.ok) throw new Error(`RSS ${r.status}`);
+    const entries = (await r.text()).split('<entry>').slice(1);
+    const pick = (e, re) => unEnt((e.match(re) || [])[1] || '');
+    out.complete = entries.length < 15;
+    out.items = await Promise.all(entries.map(async (e) => {
+      const id = pick(e, /<yt:videoId>([^<]+)/);
+      const url = pick(e, /<link rel="alternate" href="([^"]+)"/) || `https://www.youtube.com/watch?v=${id}`;
+      const short = url.includes('/shorts/');
+      const big = `https://i.ytimg.com/vi/${id}/${short ? 'oardefault' : 'maxresdefault'}.jpg`;
+      const has = await fetch(big, { method: 'HEAD' }).then((x) => x.ok).catch(() => false);
+      const views = (e.match(/<media:statistics views="(\d+)"/) || [])[1];
+      return {
+        id: `yt-${id}`, platform: 'youtube', channel: ch.key, url, code: id,
+        caption: pick(e, /<media:description>([\s\S]*?)<\/media:description>/), title: cleanTitle(pick(e, /<title>([^<]*)/)),
+        thumbSrc: has ? big : `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, video: null,
+        views: views ? +views : null, aspect: short ? 0.5625 : 1.778, date: pick(e, /<published>([^<]+)/),
+      };
+    }));
+    log(`${ch.key}: 유튜브 @${y.handle} 영상 ${out.items.length}개, 구독자 ${out.followers}`);
+  } catch (e) { log(`${ch.key} 유튜브 영상 실패 → 이전 데이터 유지`, e.message); }
+  return out;
+}
+
 // X 임베드 데이터가 막혔을 때(403)만 쓰는 예비 경로. 글 번호만 보낸다. 결과를 임베드 데이터와 같은 모양으로 바꾼다
 async function fetchTweetFx(id) {
   const t = (await getJSON(`https://api.fxtwitter.com/status/${id}`)).tweet;
@@ -383,6 +421,15 @@ for (const ch of channels) {
     if (res?.stats) stats = res.stats;
     if (!ch.avatar && res?.avatarSrc && await saveImage(res.avatarSrc, path.join(THUMBS, `avatar-${ch.key}.webp`), { width: 160, height: 160, fit: 'cover' })) avatar = `thumbs/avatar-${ch.key}.webp`;
     followers.push({ key: 'instagram', label: 'Instagram', url: `https://www.instagram.com/${res?.username || ch.instagram.handle}/`, count: res ? res.followers : prevCount(ch.key, 'instagram') });
+  }
+
+  if (ch.youtube?.channelId) {
+    const res = await fetchYouTube(ch);
+    // RSS는 최근 15개만 준다 → 그보다 오래된 영상은 지난 기록을 이어 쓴다 (15개 미만이면 RSS가 전부라 지운 영상은 빠진다)
+    if (!res.complete) for (const p of prevItems) if (p.platform === 'youtube' && p.channel === ch.key) items.set(p.id, p);
+    for (const it of res.items || []) items.set(it.id, it);
+    if (!avatar && res.avatarSrc && await saveImage(res.avatarSrc, path.join(THUMBS, `avatar-${ch.key}.webp`), { width: 160, height: 160, fit: 'cover' })) avatar = `thumbs/avatar-${ch.key}.webp`;
+    followers.push({ key: 'youtube', label: 'YouTube', url: `https://www.youtube.com/@${ch.youtube.handle}`, count: res.followers ?? prevCount(ch.key, 'youtube') });
   }
 
   const fb = ch.facebook;
